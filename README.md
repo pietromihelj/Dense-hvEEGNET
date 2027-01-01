@@ -149,7 +149,7 @@ provato su file veri**.
   PCC ≈ 0.23, con o senza KL. Con loss MSE lo stesso modello arriva a 0.99, quindi l'architettura
   passa i gradienti. Nello sweep ogni modello compatto parte dal tronco del baseline; controlla
   comunque PCC e ricostruzioni, non solo la loss. È un'osservazione su dati giocattolo.
-- **Memoria soft-DTW:** circa `loss.dtw_chunk × 1000² × 4` byte (512 → 2 GB).
+- **Memoria soft-DTW:** circa `loss.dtw_chunk × 1000² × 4` byte (2048, predefinito: un batch da 30 × 61 canali sta in un blocco, picco totale circa 8 GB; se la memoria non basta, 512 → circa 3 GB).
 - Non interpretare le componenti GMM come classi senza guardare purezza e NMI nel report.
 
 ## Struttura

@@ -57,7 +57,7 @@ DEFAULTS: dict = {
     },
     # reconstruction = dtw_weight * soft-DTW + mse_weight * squared error, both summed over time
     # and channels (so the two terms have the same scale). mse_weight: 0 is the paper's loss.
-    "loss": {"dtw_weight": 1.0, "mse_weight": 1.0, "gamma": 1.0, "dtw_chunk": 512, "beta": 1.0,
+    "loss": {"dtw_weight": 1.0, "mse_weight": 1.0, "gamma": 1.0, "dtw_chunk": 2048, "beta": 1.0,
              "dtw_backend": "auto"},       # auto (cuda kernels on GPU) | cuda | torch
     "training": {
         "device": "cuda",                # cuda | cpu | auto. 'cuda' fails if no GPU is found.
@@ -72,7 +72,7 @@ DEFAULTS: dict = {
         "max_train_batches": None,
         "max_val_batches": None,
     },
-    "evaluation": {"batch_size": 30, "max_segments": None, "dtw_chunk": 512},
+    "evaluation": {"batch_size": 30, "max_segments": None, "dtw_chunk": 2048},
 }
 
 # Sections whose content replaces the default instead of being merged key by key.
