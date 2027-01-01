@@ -5,6 +5,7 @@ other, so the grid is (pairs, cells on the diagonal). The kernels are compiled t
 first time they are used. Memory: one (T, T, pairs) float32 matrix per chunk.
 """
 import importlib.util
+import warnings
 
 import numpy as np
 import torch
@@ -24,6 +25,9 @@ def _device_cells():
 _cells = _device_cells()
 forward_cell = cuda.jit(device=True)(_cells.forward_cell)
 backward_cell = cuda.jit(device=True)(_cells.backward_cell)
+
+# Short anti-diagonals make small grids by construction: one warning per size is only noise.
+warnings.filterwarnings("ignore", message="Grid size .* low occupancy")
 
 THREADS = (32, 8)          # (pairs, cells): a warp reads consecutive pairs
 
@@ -57,7 +61,9 @@ def _grid(n, length):
 def soft_dtw_chunk(x, y, gamma, need_grad):
     """x, y: (N, T) float32 CUDA tensors. Returns (values, grad or None)."""
     n, t = x.shape
-    xt, yt = x.t().contiguous(), y.t().contiguous()
+    # detach: when a chunk has one pair (or T = 1), contiguous() returns a view of x,
+    # which still requires grad, and numba cannot read such a tensor.
+    xt, yt = x.detach().t().contiguous(), y.detach().t().contiguous()
     r = torch.empty((t, t, n), dtype=torch.float32, device=x.device)
     torch.cuda.synchronize()
     R, X, Y = (cuda.as_cuda_array(a) for a in (r, xt, yt))
