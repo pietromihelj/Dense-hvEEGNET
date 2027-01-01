@@ -53,14 +53,16 @@ Il training usa `training.device: cuda` e si ferma con un errore se la GPU non c
 
 ## Prova su Colab (solo logica GPU)
 
-Sul portatile: `python scripts/make_colab_zip.py`, poi carica `dist/dense_hveegnet_colab.zip` su un
-runtime GPU ed esegui:
+Su un runtime GPU:
 
 ```
-!unzip -o -q dense_hveegnet_colab.zip
+!git clone https://github.com/pietromihelj/Dense-hvEEGNET.git
+%cd Dense-hvEEGNET
 !python scripts/colab/check_gpu_logic.py
 !python scripts/colab/check_gpu_speed.py
 ```
+
+Se il repository diventa privato: `python scripts/make_colab_zip.py` crea uno zip del codice da caricare.
 
 ## Prova completa su dati sintetici (CPU, pochi minuti)
 
