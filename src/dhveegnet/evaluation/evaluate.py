@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 
 from ..data.dataset import Segments, loader
-from ..losses.vae import gaussian_kl, kl_terms, reconstruction_loss
+from ..losses.vae import gaussian_kl, kl_terms, reconstruction_terms
 from ..metrics import latent as latent_metrics
 from ..metrics.reconstruction import all_metrics, band_power
 from ..models.build import count_parameters, load_checkpoint
@@ -56,9 +56,10 @@ def _collect(model, data, device, cfg, feature_hook=None, keep_signals=True):
     for x in loader(data, cfg["evaluation"]["batch_size"]):
         x = x.to(device)
         out = model(x, sample=False, feature_hook=feature_hook)
-        if keep_signals and cfg["loss"]["reconstruction"] == "soft_dtw":
-            sdtw.append(reconstruction_loss(x, out.x_hat, "soft_dtw", cfg["loss"]["gamma"],
-                                            cfg["evaluation"]["dtw_chunk"]).cpu())
+        if keep_signals:
+            # soft-DTW is reported for every run, whatever it was trained with.
+            sdtw.append(reconstruction_terms(x, out.x_hat, {**cfg["loss"], "dtw_weight": 1.0, "mse_weight": 0.0,
+                                                            "dtw_chunk": cfg["evaluation"]["dtw_chunk"]})["dtw"].cpu())
         if keep_signals:
             originals.append(data.to_microvolts(x[:, 0].cpu().numpy()))
             recons.append(data.to_microvolts(out.x_hat[:, 0].cpu().numpy()))
@@ -136,6 +137,7 @@ def evaluate(checkpoint, split="test", device="cuda", cache=None, out_dir=None, 
     parts = [all_metrics(x[i:i + step], y[i:i + step], sfreq, device, cfg["evaluation"]["dtw_chunk"])
              for i in range(0, len(x), step)]
     values = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    values["mse"] = ((x - y) ** 2).mean(-1)          # microvolts squared
 
     out = Path(out_dir) if out_dir else Path(checkpoint).parent / f"eval_{split}"
     out.mkdir(parents=True, exist_ok=True)

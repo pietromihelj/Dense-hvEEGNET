@@ -55,7 +55,9 @@ DEFAULTS: dict = {
         "pca_frozen": True,
         "train_trunk": True,
     },
-    "loss": {"reconstruction": "soft_dtw", "gamma": 1.0, "dtw_chunk": 512, "beta": 1.0},
+    # reconstruction = dtw_weight * soft-DTW + mse_weight * squared error, both summed over time
+    # and channels (so the two terms have the same scale). mse_weight: 0 is the paper's loss.
+    "loss": {"dtw_weight": 1.0, "mse_weight": 1.0, "gamma": 1.0, "dtw_chunk": 512, "beta": 1.0},
     "training": {
         "device": "cuda",                # cuda | cpu | auto. 'cuda' fails if no GPU is found.
         "epochs": 80,
@@ -137,7 +139,9 @@ def validate(cfg: dict) -> None:
     choice(m["type"], ("hveegnet", "dhveegnet"), "model.type")
     choice(m["bottleneck"], ("pca", "linear", "mlp"), "model.bottleneck")
     choice(m["prior"], ("gaussian", "gmm"), "model.prior")
-    choice(cfg["loss"]["reconstruction"], ("soft_dtw", "mse"), "loss.reconstruction")
+    weights = (cfg["loss"]["dtw_weight"], cfg["loss"]["mse_weight"])
+    if min(weights) < 0 or sum(weights) == 0:
+        raise ValueError("loss.dtw_weight and loss.mse_weight must be >= 0 and not both zero")
     choice(cfg["training"]["device"], ("cuda", "cpu", "auto"), "training.device")
     if abs(sum(d["split"]) - 1.0) > 1e-6 or len(d["split"]) != 3:
         raise ValueError("data.split must be three fractions summing to 1")

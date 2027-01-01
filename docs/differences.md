@@ -12,6 +12,7 @@ the authors' code. Where the text of the paper and the code disagree, the code i
 | Point | Original | Here |
 |---|---|---|
 | soft-DTW | CUDA kernel with numba | same definition in PyTorch (gamma 1, squared distance, channel sum) |
+| Reconstruction loss | soft-DTW only | soft-DTW + squared error (`loss.mse_weight`, 0 = paper) |
 | Last time sample | dropped by a slicing bug | included |
 | Skip of the posterior correction | skipped when the feature sums to zero | always applied |
 | Reported DTW | normalised by path length | same (`metrics/reconstruction.py`) |

@@ -3,7 +3,7 @@ import pytest
 import torch
 
 from dhveegnet.losses.softdtw import dtw, soft_dtw
-from dhveegnet.losses.vae import gaussian_kl
+from dhveegnet.losses.vae import gaussian_kl, reconstruction_terms
 from dhveegnet.metrics import reconstruction as R
 
 
@@ -69,3 +69,13 @@ def test_metrics_on_identical_and_shifted_signals():
     assert flipped["phase_mae"].mean() == pytest.approx(np.pi, abs=1e-2)
     power = R.band_power(x, sfreq)
     assert power["alpha"][0, 0] == pytest.approx(50, rel=0.02)   # sine of amplitude 10
+
+
+def test_reconstruction_terms_and_weights():
+    x, y = torch.randn(2, 1, 3, 50), torch.randn(2, 1, 3, 50)
+    cfg = {"dtw_weight": 1.0, "mse_weight": 1.0, "gamma": 0.01, "dtw_chunk": 4}
+    terms = reconstruction_terms(x, y, cfg)
+    torch.testing.assert_close(terms["mse"], ((x - y) ** 2).mean(-1).sum((1, 2)) * 50)
+    assert (terms["dtw"] <= terms["mse"] + 1e-3).all()      # the diagonal is one of the paths
+    assert set(reconstruction_terms(x, y, {**cfg, "mse_weight": 0.0})) == {"dtw"}
+    assert set(reconstruction_terms(x, y, {**cfg, "dtw_weight": 0.0})) == {"mse"}

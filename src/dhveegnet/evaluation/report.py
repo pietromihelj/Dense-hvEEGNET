@@ -28,7 +28,7 @@ def results_table(experiments: Path) -> pd.DataFrame:
                **{f"dim_{k}": v for k, v in m["sizes"]["model"].items()},
                "compression_ratio": m["sizes"]["compression_ratio"],
                **{k: m["reconstruction"].get(k) for k in
-                  ("dtw", "soft_dtw", "pcc", "nrmse", "phase_mae", "corr_mae", "plv_mae")}}
+                  ("dtw", "soft_dtw", "mse", "pcc", "nrmse", "phase_mae", "corr_mae", "plv_mae")}}
         for level, units in m.get("latents", {}).items():
             row[f"active_{level}"] = units["active_units"]
             row[f"kl_{level}"] = units["kl_total"]
@@ -188,7 +188,7 @@ def make_report(experiments, out_dir="reports") -> Path:
             _latent_plot(folder, out, r.run)
 
     columns = [c for c in ("run", "method", "prior", "split", "dim_z1", "dim_z2", "dim_z3", "dim_total",
-                           "compression_ratio", "dtw", "dtw_vs_baseline", "pcc", "nrmse", "active_z1",
+                           "compression_ratio", "dtw", "dtw_vs_baseline", "mse", "pcc", "nrmse", "active_z1",
                            "active_z2", "active_z3") if c in table]
     text = ["# dhvEEGNet results", "",
             "Lower DTW is better. Reconstruction quality alone does not show that the latents are "

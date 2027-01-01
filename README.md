@@ -134,7 +134,10 @@ provato su file veri**.
   viene scartato.
 - **Filtro.** Il campione è a 250 Hz e già filtrato intorno a 45 Hz: la banda 0.5–100 Hz non
   recupera le frequenze rimosse.
-- **soft-DTW e modelli compatti.** Su un singolo batch sintetico, partendo da zero, il modello base
+- **Loss.** `loss.dtw_weight × soft-DTW + loss.mse_weight × errore quadratico`, entrambi sommati su
+  tempo e canali (default 1 e 1, stessi per baseline e compatto). Loss del paper:
+  `--set loss.mse_weight=0`.
+- **soft-DTW da sola e modelli compatti.** Su un singolo batch sintetico, partendo da zero, il modello base
   impara la forma d'onda (PCC 0.97); quello compatto lineare/MLP abbassa molto la soft-DTW ma resta a
   PCC ≈ 0.23, con o senza KL. Con loss MSE lo stesso modello arriva a 0.99, quindi l'architettura
   passa i gradienti. Nello sweep ogni modello compatto parte dal tronco del baseline; controlla

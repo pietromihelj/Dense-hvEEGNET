@@ -1,4 +1,4 @@
-"""Training loss: soft-DTW per channel summed over channels + beta * KL summed over levels."""
+"""Training loss: (soft-DTW and/or squared error), summed over channels, + beta * KL over levels."""
 from __future__ import annotations
 
 import torch
@@ -24,21 +24,31 @@ def kl_terms(output, gmm=None) -> dict:
     return out
 
 
-def reconstruction_loss(x, x_hat, kind: str, gamma: float, chunk: int):
-    """x, x_hat: (B, 1, C, T). Returns (B,): sum over channels."""
+def reconstruction_terms(x, x_hat, cfg_loss: dict) -> dict:
+    """x, x_hat: (B, 1, C, T). Unweighted terms, each (B,), summed over channels.
+
+    ``mse`` is the mean squared error times T, i.e. the sum over time: the cost of
+    the diagonal alignment, directly comparable with soft-DTW. A term with weight
+    zero is not computed.
+    """
     b, _, c, t = x.shape
-    if kind == "mse":  # declared ablation only
-        return ((x - x_hat) ** 2).mean(dim=-1).sum(dim=(1, 2))
-    values = soft_dtw(x_hat.reshape(b * c, t), x.reshape(b * c, t), gamma=gamma, chunk=chunk)
-    return values.reshape(b, c).sum(1)
+    terms = {}
+    if cfg_loss["dtw_weight"]:
+        values = soft_dtw(x_hat.reshape(b * c, t), x.reshape(b * c, t), gamma=cfg_loss["gamma"],
+                          chunk=cfg_loss["dtw_chunk"])
+        terms["dtw"] = values.reshape(b, c).sum(1)
+    if cfg_loss["mse_weight"]:
+        terms["mse"] = ((x - x_hat) ** 2).sum(dim=(1, 2, 3))
+    return terms
 
 
 def total_loss(model, x, output, cfg_loss: dict):
-    recon = reconstruction_loss(x, output.x_hat, cfg_loss["reconstruction"], cfg_loss["gamma"],
-                                cfg_loss["dtw_chunk"]).mean()
+    terms = {k: v.mean() for k, v in reconstruction_terms(x, output.x_hat, cfg_loss).items()}
+    recon = sum(cfg_loss[f"{k}_weight"] * v for k, v in terms.items())
     kls = {k: v.mean() for k, v in kl_terms(output, getattr(model, "gmm", None)).items()}
     kl = sum(kls.values())
     loss = recon + cfg_loss["beta"] * kl
     parts = {"loss": loss.detach(), "recon": recon.detach(), "kl": kl.detach()}
+    parts.update({f"recon_{k}": v.detach() for k, v in terms.items()})
     parts.update({f"kl_{k}": v.detach() for k, v in kls.items()})
     return loss, parts

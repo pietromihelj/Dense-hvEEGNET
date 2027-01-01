@@ -132,7 +132,9 @@ class Trainer:
                     total = min(len(data), limit or len(data))
                     eta = (time.time() - start) / done * (total - done)
                     print(f"  epoch {self.epoch + 1} step {done}/{total} loss {loss.item():.1f} "
-                          f"recon {parts['recon'].item():.1f} kl {parts['kl'].item():.1f} "
+                          f"recon {parts['recon'].item():.1f} "
+                          + "".join(f"{k[6:]} {v.item():.1f} " for k, v in parts.items() if k.startswith("recon_"))
+                          + f"kl {parts['kl'].item():.1f} "
                           f"epoch ETA {eta / 60:.1f} min", flush=True)
                     self._status("running", step=done, steps=total, epoch_eta_seconds=eta,
                                  loss=loss.item())
