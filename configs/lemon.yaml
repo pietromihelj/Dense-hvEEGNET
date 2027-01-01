@@ -1,0 +1,12 @@
+# LEMON preprocessed files. Set data.root and data.metadata (or pass them with --set).
+experiment: {name: lemon_baseline, dir: experiments}
+data:
+  dataset: lemon
+  root: null        # folder containing sub-XXXXXX_EC.set / .fdt
+  metadata: null    # META_File_IDs_Age_Gender_..._LEMON.csv
+  cache: cache/lemon
+  # Until the full set is available only young eyes-closed recordings are used.
+  conditions: [EC]
+  age_groups: [young]
+  bandpass: [0.5, 100.0]
+  notch: 50.0

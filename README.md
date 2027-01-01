@@ -1,0 +1,148 @@
+# Dense-hvEEGNET
+
+dhvEEGNet (*Dense Hierarchical Variational EEGNet*): can the very large latent maps of hvEEGNet
+be replaced by compact, hierarchical, conditioned bottlenecks while keeping the reconstruction?
+
+Progetto per il corso di Computational Neuroscience.
+
+**Stato:** il codice gira e supera i test funzionali su dati sintetici. Non è ancora stato eseguito
+alcun training vero, e nulla è stato provato su GPU.
+
+## Architettura
+
+```
+h3 = TE(x)   h2 = SP(h3)   h1 = SC(h2)
+z1 ~ E1(h1)        z2 ~ E2(h2, z1)        z3 ~ E3(h3, z1, z2)
+x̂ = DecTE(Φ3(DecSP(Φ2(DecSC(D1(z1)), D2(z2))), D3(z3)))
+p(z1) = N(0,I) o GMM    p(z2|z1) da DecSC    p(z3|z1,z2) da DecSP
+```
+
+| Livello | Feature (61 canali) | Compressione | Latente di default |
+|---|---|---|---|
+| z1 | 16×1×100 | vettore (appiattito) | 64 |
+| z2 | 16×1×1000 | matrice: righe e tempo | 8×16 |
+| z3 | 8×61×1000 | matrice: (filtri×canali) e tempo | 16×32 |
+
+Il layout è scelto per livello in `model.latents` (`layout: flat` o `matrix`).
+Le differenze rispetto al paper sono in [docs/differences.md](docs/differences.md).
+
+## Installazione
+
+Portatile (Windows, solo sviluppo):
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\pip install torch
+.venv\Scripts\pip install -e ".[test]"
+.venv\Scripts\python -m pytest
+```
+
+Fisso (Fedora, RTX 5080). La RTX 5080 richiede una build di PyTorch con CUDA 12.8 o successiva
+(controlla il comando aggiornato su pytorch.org):
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install -e ".[test]"
+python -m pytest
+python scripts/colab/check_gpu_logic.py
+python scripts/colab/check_gpu_speed.py
+```
+
+Il training usa `training.device: cuda` e si ferma con un errore se la GPU non c'è.
+
+## Prova su Colab (solo logica GPU)
+
+Sul portatile: `python scripts/make_colab_zip.py`, poi carica `dist/dense_hveegnet_colab.zip` su un
+runtime GPU ed esegui:
+
+```
+!unzip -o -q dense_hveegnet_colab.zip
+!python scripts/colab/check_gpu_logic.py
+!python scripts/colab/check_gpu_speed.py
+```
+
+## Prova completa su dati sintetici (CPU, pochi minuti)
+
+```bash
+python -m dhveegnet sweep configs/sweep_synthetic.yaml
+```
+
+## Esperimenti su LEMON (fisso)
+
+```bash
+RAW=/percorso/EEG_Preprocessed
+META=/percorso/META_File_IDs_Age_Gender_Education_Drug_Smoke_SKID_LEMON.csv
+
+# 0. Quanti soggetti hanno canali mancanti? Decidi data.missing_channels in base a questo.
+python -m dhveegnet lemon-channels $RAW
+
+# 1. Segmenti, controllo qualità, split per soggetto
+python -m dhveegnet prepare --config configs/lemon.yaml --set data.root=$RAW data.metadata=$META
+
+# 2. Sweep completo: baseline, PCA, poi PCA fissa, lineare, MLP
+python -m dhveegnet sweep configs/sweep_lemon.yaml --set data.root=$RAW data.metadata=$META
+```
+
+I punti in `configs/sweep_lemon.yaml` sono segnaposto. Per sceglierli dallo scree plot, esegui prima
+baseline e PCA, poi genera i punti e lancia il file nuovo (i passi già finiti non vengono rifatti):
+
+```bash
+python -m dhveegnet train --config configs/lemon.yaml \
+    --set experiment.dir=experiments/sweep_lemon experiment.name=baseline
+python -m dhveegnet pca --config configs/lemon.yaml \
+    --checkpoint experiments/sweep_lemon/baseline/best.pt --out experiments/sweep_lemon/pca
+python -m dhveegnet suggest-sweep --scree experiments/sweep_lemon/pca/scree.json \
+    --template configs/sweep_lemon.yaml --out configs/sweep_lemon_points.yaml
+python -m dhveegnet evaluate --checkpoint experiments/sweep_lemon/baseline/best.pt
+python -m dhveegnet sweep configs/sweep_lemon_points.yaml
+```
+
+Singolo modello, singola valutazione, report:
+
+```bash
+python -m dhveegnet train --config configs/lemon.yaml --set model.type=dhveegnet experiment.name=prova
+python -m dhveegnet evaluate --checkpoint experiments/prova/best.pt
+python -m dhveegnet report --experiments experiments --out reports
+```
+
+Rilanciando `train` con lo stesso nome si riprende da `last.pt`.
+
+## Monitor
+
+```bash
+tensorboard --logdir experiments
+```
+
+Mostra loss, DTW, KL per livello, norma del gradiente, memoria GPU, tempo per epoca e ricostruzioni.
+Ogni run ha anche `status.json` (stato e tempo residuo) e `metrics.csv`; ogni sweep ha
+`sweep_status.csv`.
+
+## TUAB e classi separate
+
+`configs/tuab.yaml` (19 canali, notch 60 Hz). Per allenare una classe sola:
+`--set "data.classes=[normal]" data.cache=cache/tuab_normal`. Senza filtro il training è misto e le
+etichette servono solo all'analisi. Il lettore TUAB segue il formato documentato: **non è stato
+provato su file veri**.
+
+## Cose da sapere prima del primo training
+
+- **Canali LEMON.** Il file campione ha 59 canali. La lista dei 61 aggiunge T7 e TP7 per deduzione:
+  verificala con `lemon-channels`. Con il default `drop_recording` un soggetto a cui manca un canale
+  viene scartato.
+- **Filtro.** Il campione è a 250 Hz e già filtrato intorno a 45 Hz: la banda 0.5–100 Hz non
+  recupera le frequenze rimosse.
+- **soft-DTW e modelli compatti.** Su un singolo batch sintetico, partendo da zero, il modello base
+  impara la forma d'onda (PCC 0.97); quello compatto lineare/MLP abbassa molto la soft-DTW ma resta a
+  PCC ≈ 0.23, con o senza KL. Con loss MSE lo stesso modello arriva a 0.99, quindi l'architettura
+  passa i gradienti. Nello sweep ogni modello compatto parte dal tronco del baseline; controlla
+  comunque PCC e ricostruzioni, non solo la loss. È un'osservazione su dati giocattolo.
+- **Memoria soft-DTW:** circa `loss.dtw_chunk × 1000² × 4` byte (512 → 2 GB).
+- Non interpretare le componenti GMM come classi senza guardare purezza e NMI nel report.
+
+## Struttura
+
+```
+configs/   src/dhveegnet/{data,models,losses,metrics,training,evaluation,interpretation}
+scripts/   tests/   docs/   experiments/ e reports/ (non versionati)
+```

@@ -1,0 +1,13 @@
+# TUAB (19 channels, US mains). Set data.root.
+experiment: {name: tuab_baseline, dir: experiments}
+data:
+  dataset: tuab
+  root: null
+  cache: cache/tuab
+  notch: 60.0
+  classes: null     # [normal] or [abnormal] to train one class alone
+model:
+  latents:
+    z1: {layout: flat, dim: 64}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 16, cols: 32}

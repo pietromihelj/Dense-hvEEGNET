@@ -1,0 +1,25 @@
+# The points below are placeholders. After the baseline and PCA, regenerate them:
+#   python -m dhveegnet suggest-sweep --scree experiments/sweep_lemon/pca/scree.json \
+#          --template configs/sweep_lemon.yaml --out configs/sweep_lemon_points.yaml
+base_config: [configs/lemon.yaml]
+experiment: sweep_lemon
+pca: {max_components: 512}
+points:
+  small:
+    z1: {layout: flat, dim: 32}
+    z2: {layout: matrix, rows: 4, cols: 16}
+    z3: {layout: matrix, rows: 8, cols: 32}
+  medium:
+    z1: {layout: flat, dim: 64}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 16, cols: 32}
+  low_level_heavy:
+    z1: {layout: flat, dim: 32}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 32, cols: 64}
+  high_level_heavy:
+    z1: {layout: flat, dim: 256}
+    z2: {layout: matrix, rows: 16, cols: 32}
+    z3: {layout: matrix, rows: 8, cols: 32}
+methods: [pca_posthoc, pca_fixed, pca_fixed_trunk, linear, mlp]
+priors: [gaussian, gmm]

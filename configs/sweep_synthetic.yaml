@@ -1,0 +1,14 @@
+base_config: [configs/synthetic.yaml]
+experiment: sweep_synthetic
+pca: {max_components: 64}
+points:
+  small:
+    z1: {layout: flat, dim: 4}
+    z2: {layout: matrix, rows: 2, cols: 4}
+    z3: {layout: matrix, rows: 4, cols: 4}
+  large:
+    z1: {layout: flat, dim: 8}
+    z2: {layout: matrix, rows: 4, cols: 8}
+    z3: {layout: matrix, rows: 8, cols: 8}
+methods: [pca_posthoc, pca_fixed, pca_fixed_trunk, linear, mlp]
+priors: [gaussian, gmm]

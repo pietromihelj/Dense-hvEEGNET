@@ -1,0 +1,15 @@
+# Tiny synthetic data, small segments, CPU: only checks that everything runs.
+experiment: {name: synthetic, dir: experiments}
+data:
+  dataset: synthetic
+  cache: cache/synthetic
+  segment_seconds: 0.8
+  synthetic: {n_subjects: 12, n_channels: 8, seconds: 3.2}
+model:
+  latents:
+    z1: {layout: flat, dim: 8}
+    z2: {layout: matrix, rows: 4, cols: 8}
+    z3: {layout: matrix, rows: 8, cols: 8}
+loss: {dtw_chunk: 256}
+training: {device: cpu, epochs: 2, batch_size: 8, num_workers: 0, plot_every: 2, log_every: 2}
+evaluation: {batch_size: 8, dtw_chunk: 256}
