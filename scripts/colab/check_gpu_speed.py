@@ -17,6 +17,7 @@ warnings.filterwarnings("ignore")
 import torch
 
 from dhveegnet.config import load_config
+from dhveegnet.losses.softdtw import resolve_backend
 from dhveegnet.losses.vae import total_loss
 from dhveegnet.models.build import build_model
 
@@ -26,7 +27,8 @@ parser.add_argument("--channels", type=int, default=61)
 parser.add_argument("--samples", type=int, default=1000)
 parser.add_argument("--batch", type=int, default=30)
 parser.add_argument("--segments", type=int, default=12000, help="training segments, for the estimate")
-parser.add_argument("--chunks", type=int, nargs="+", default=[128, 256, 512, 1024])
+parser.add_argument("--chunks", type=int, nargs="+", default=[512, 2048])
+parser.add_argument("--backend", default="auto", help="soft-DTW backend: auto, cuda or torch")
 args = parser.parse_args()
 if args.device == "cuda" and not torch.cuda.is_available():
     sys.exit("No GPU: in Colab choose Runtime > Change runtime type > GPU")
@@ -36,9 +38,12 @@ if cuda:
     total = torch.cuda.get_device_properties(0).total_memory / 2 ** 30
     print(torch.cuda.get_device_name(0), f"{total:.1f} GB")
 
+print("soft-DTW backend:", resolve_backend(torch.zeros(1, device=device), args.backend))
+
 for kind in ("hveegnet", "dhveegnet"):
     for chunk in args.chunks:
-        cfg = load_config(overrides={"model.type": kind, "loss.dtw_chunk": chunk})
+        cfg = load_config(overrides={"model.type": kind, "loss.dtw_chunk": chunk,
+                                     "loss.dtw_backend": args.backend})
         try:
             model = build_model(cfg, args.channels, args.samples).to(device)
             optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)

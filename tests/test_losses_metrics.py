@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 import torch
 
+from dhveegnet.losses import softdtw_cells
 from dhveegnet.losses.softdtw import dtw, soft_dtw
 from dhveegnet.losses.vae import gaussian_kl, reconstruction_terms
 from dhveegnet.metrics import reconstruction as R
@@ -79,3 +80,31 @@ def test_reconstruction_terms_and_weights():
     assert (terms["dtw"] <= terms["mse"] + 1e-3).all()      # the diagonal is one of the paths
     assert set(reconstruction_terms(x, y, {**cfg, "mse_weight": 0.0})) == {"dtw"}
     assert set(reconstruction_terms(x, y, {**cfg, "dtw_weight": 0.0})) == {"mse"}
+
+
+@pytest.mark.parametrize("gamma,length", [(1.0, 1), (1.0, 17), (0.1, 12)])
+def test_cuda_cell_functions_match_the_torch_backend(gamma, length):
+    """The GPU kernels run these functions once per cell; here they run in a loop."""
+    torch.manual_seed(0)
+    pairs = 3
+    x, y = torch.randn(pairs, length) * 5, torch.randn(pairs, length) * 5
+    mine = x.clone().requires_grad_(True)
+    value = soft_dtw(mine, y, gamma, backend="torch")
+    value.sum().backward()
+
+    X, Y = x.t().numpy().copy(), y.t().numpy().copy()
+    R = np.full((length, length, pairs), np.nan, dtype=np.float32)
+    E = np.full((3, length, pairs), np.nan, dtype=np.float32)
+    grad = np.zeros((length, pairs), dtype=np.float32)
+    g = np.float32(gamma)
+    diagonals = [(k, range(max(0, k - length + 1), min(k, length - 1) + 1)) for k in range(2 * length - 1)]
+    for k, rows in diagonals:
+        for i in rows:
+            for b in range(pairs):
+                softdtw_cells.forward_cell(R, X, Y, b, i, k, g)
+    for k, rows in reversed(diagonals):
+        for i in rows:
+            for b in range(pairs):
+                softdtw_cells.backward_cell(R, E, grad, X, Y, b, i, k, g)
+    torch.testing.assert_close(torch.from_numpy(R[-1, -1]), value.detach(), rtol=1e-4, atol=1e-3)
+    torch.testing.assert_close(torch.from_numpy(grad.T), mine.grad, rtol=1e-3, atol=1e-3)

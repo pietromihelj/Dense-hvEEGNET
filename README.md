@@ -44,7 +44,9 @@ Fisso (Fedora, RTX 5080). La RTX 5080 richiede una build di PyTorch con CUDA 12.
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cu128
 pip install -e ".[test]"
+pip install "numba-cuda[cu12]"        # kernel soft-DTW: cu12 con torch cu128, cu13 con torch cu13x
 python -m pytest
+python scripts/colab/check_softdtw_gpu.py
 python scripts/colab/check_gpu_logic.py
 python scripts/colab/check_gpu_speed.py
 ```
@@ -58,9 +60,14 @@ Su un runtime GPU:
 ```
 !git clone https://github.com/pietromihelj/Dense-hvEEGNET.git
 %cd Dense-hvEEGNET
+!pip install -q "numba-cuda[cu13]"
+!python scripts/colab/check_softdtw_gpu.py
 !python scripts/colab/check_gpu_logic.py
-!python scripts/colab/check_gpu_speed.py
+!python scripts/colab/check_gpu_speed.py --segments 33000
 ```
+
+La soft-DTW su GPU usa kernel numba-cuda (`loss.dtw_backend: auto`). Se il pacchetto manca si ripiega
+sulla versione PyTorch, molto più lenta, con un avviso; `cuda` dà invece errore, `torch` la forza.
 
 Se il repository diventa privato: `python scripts/make_colab_zip.py` crea uno zip del codice da caricare.
 

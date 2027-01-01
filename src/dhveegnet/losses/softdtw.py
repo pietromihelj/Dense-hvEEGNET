@@ -1,4 +1,8 @@
-"""Soft-DTW and DTW in plain PyTorch, vectorised over pairs and anti-diagonals.
+"""Soft-DTW and DTW, vectorised over pairs and anti-diagonals.
+
+Soft-DTW has two backends with the same result: numba-cuda kernels for NVIDIA GPUs
+(softdtw_cuda.py, used by default on CUDA tensors) and plain PyTorch, which also
+runs on CPU and is the reference the kernels are tested against.
 
 Same definition as the implementation used by hvEEGNet (Maghoumi): squared
 distance between samples, soft minimum with temperature gamma, no normalisation.
@@ -8,6 +12,9 @@ is computed in closed form right after the forward pass, chunk by chunk, so the
 peak is ``chunk * T * T * 4`` bytes (chunk=512, T=1000 -> about 2 GB).
 """
 from __future__ import annotations
+
+import functools
+import warnings
 
 import torch
 
@@ -82,33 +89,70 @@ def _gradient(x, y, gamma, diagonals):
     return grad
 
 
+@functools.lru_cache(maxsize=None)
+def _cuda_kernels():
+    """(module, None), or (None, reason) when the kernels cannot be used."""
+    try:
+        from numba import cuda
+
+        if not cuda.is_available():
+            return None, "numba finds no CUDA device"
+        from . import softdtw_cuda
+        return softdtw_cuda, None
+    except ImportError as error:
+        return None, str(error)
+
+
+def resolve_backend(x, backend: str = "auto") -> str:
+    """'cuda' or 'torch' for the tensor ``x``."""
+    if backend == "torch" or (backend == "auto" and not x.is_cuda):
+        return "torch"
+    if backend not in ("auto", "cuda"):
+        raise ValueError(f"unknown soft-DTW backend {backend!r}")
+    if not x.is_cuda:
+        raise ValueError("the cuda soft-DTW backend needs CUDA tensors")
+    module, reason = _cuda_kernels()
+    if module is not None:
+        return "cuda"
+    if backend == "cuda":
+        raise RuntimeError(f"cuda soft-DTW is not available: {reason}")
+    warnings.warn(f"soft-DTW falls back to the slow PyTorch backend ({reason}). "
+                  'Install numba-cuda[cu12] or [cu13], matching the CUDA version of torch.')
+    return "torch"
+
+
 class _SoftDTW(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, x, y, gamma, chunk):
+    def forward(ctx, x, y, gamma, chunk, backend):
         need_grad = ctx.needs_input_grad[0]
         if ctx.needs_input_grad[1]:
             raise NotImplementedError("soft-DTW gradient is only provided for the first argument")
         values, grads = [], []
         for start in range(0, x.shape[0], chunk):
             xc, yc = x[start:start + chunk], y[start:start + chunk]
-            value, diagonals = _forward(xc, yc, gamma, keep=need_grad)
+            if backend == "cuda":
+                value, grad = _cuda_kernels()[0].soft_dtw_chunk(xc, yc, gamma, need_grad)
+            else:
+                value, diagonals = _forward(xc, yc, gamma, keep=need_grad)
+                grad = _gradient(xc, yc, gamma, diagonals) if need_grad else None
+                del diagonals
             values.append(value)
             if need_grad:
-                grads.append(_gradient(xc, yc, gamma, diagonals))
-                del diagonals
+                grads.append(grad)
         ctx.grad_x = torch.cat(grads) if need_grad else None
         return torch.cat(values)
 
     @staticmethod
     def backward(ctx, grad_output):
-        return grad_output[:, None] * ctx.grad_x, None, None, None
+        return grad_output[:, None] * ctx.grad_x, None, None, None, None
 
 
-def soft_dtw(x, y, gamma: float = 1.0, chunk: int = 512):
+def soft_dtw(x, y, gamma: float = 1.0, chunk: int = 512, backend: str = "auto"):
     """x, y: (N, T). Returns (N,). Differentiable with respect to x."""
     if gamma <= 0:
         raise ValueError("gamma must be positive; use dtw() for the hard version")
-    return _SoftDTW.apply(x.float(), y.float().detach(), float(gamma), int(chunk))
+    return _SoftDTW.apply(x.float(), y.float().detach(), float(gamma), int(chunk),
+                          resolve_backend(x, backend))
 
 
 @torch.no_grad()

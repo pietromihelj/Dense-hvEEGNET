@@ -35,7 +35,7 @@ def reconstruction_terms(x, x_hat, cfg_loss: dict) -> dict:
     terms = {}
     if cfg_loss["dtw_weight"]:
         values = soft_dtw(x_hat.reshape(b * c, t), x.reshape(b * c, t), gamma=cfg_loss["gamma"],
-                          chunk=cfg_loss["dtw_chunk"])
+                          chunk=cfg_loss["dtw_chunk"], backend=cfg_loss.get("dtw_backend", "auto"))
         terms["dtw"] = values.reshape(b, c).sum(1)
     if cfg_loss["mse_weight"]:
         terms["mse"] = ((x - x_hat) ** 2).sum(dim=(1, 2, 3))
