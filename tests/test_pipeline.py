@@ -1,4 +1,6 @@
 """PCA, checkpoints, resume and a short end-to-end sweep on synthetic data."""
+from pathlib import Path
+
 import numpy as np
 import pytest
 import torch
@@ -9,7 +11,7 @@ from dhveegnet.config import apply_overrides, load_config
 from dhveegnet.interpretation.pca import fit_pca
 from dhveegnet.models.build import build_model, load_checkpoint
 from dhveegnet.models.compress import Compressor, Expander, load_pca
-from dhveegnet.training.orchestrator import run_sweep, suggest_points
+from dhveegnet.training.orchestrator import load_sweep, run_sweep, suggest_points
 from dhveegnet.training.trainer import train
 
 
@@ -108,3 +110,15 @@ def test_sweep_end_to_end(tmp_path):
     scree = yaml.safe_load((tmp_path / "exp" / "s" / "pca" / "scree.json").read_text())
     points = suggest_points(scree, {"z1": "flat", "z2": "matrix", "z3": "matrix"})
     assert set(points) == {"below", "p80", "p90", "p95", "p99", "above"}
+
+
+def test_stage_sweeps_are_valid():
+    root = Path(__file__).resolve().parents[1]
+    files = sorted((root / "configs" / "stages").glob("*.yaml"))
+    assert len(files) >= 5
+    for path in files:
+        sweep = load_sweep(path)
+        base = load_config([root / p for p in sweep["base_config"]])
+        assert sweep["experiment"] == "sweep_lemon"
+        for latents in sweep["points"].values():
+            apply_overrides(base, {"model.type": "dhveegnet", **{f"model.latents.{z}": v for z, v in latents.items()}})

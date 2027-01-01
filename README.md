@@ -88,24 +88,35 @@ python -m dhveegnet lemon-channels $RAW
 
 # 1. Segmenti, controllo qualità, split per soggetto
 python -m dhveegnet prepare --config configs/lemon.yaml --set data.root=$RAW data.metadata=$META
-
-# 2. Sweep completo: baseline, PCA, poi PCA fissa, lineare, MLP
-python -m dhveegnet sweep configs/sweep_lemon.yaml --set data.root=$RAW data.metadata=$META
 ```
 
-I punti in `configs/sweep_lemon.yaml` sono segnaposto. Per sceglierli dallo scree plot, esegui prima
-baseline e PCA, poi genera i punti e lancia il file nuovo (i passi già finiti non vengono rifatti):
+### Esperimenti a stadi
+
+Ogni stadio si lancia a mano, dopo aver guardato i risultati del precedente: si può saltare o cambiare.
+Tutti scrivono in `experiments/sweep_lemon`, quindi baseline, PCA e run già finite vengono riusate.
 
 ```bash
-python -m dhveegnet train --config configs/lemon.yaml \
-    --set experiment.dir=experiments/sweep_lemon experiment.name=baseline
-python -m dhveegnet pca --config configs/lemon.yaml \
-    --checkpoint experiments/sweep_lemon/baseline/best.pt --out experiments/sweep_lemon/pca
+D="--set data.root=$RAW data.metadata=$META"
+
+# Stadio 1 (1 training): baseline e scree plot. Guarda PCC, ricostruzioni e scree.
+python -m dhveegnet sweep configs/stages/1_baseline.yaml $D
+
+# Stadio 2 (nessun training): PCA a più taglie, scelte dallo scree.
 python -m dhveegnet suggest-sweep --scree experiments/sweep_lemon/pca/scree.json \
-    --template configs/sweep_lemon.yaml --out configs/sweep_lemon_points.yaml
-python -m dhveegnet evaluate --checkpoint experiments/sweep_lemon/baseline/best.pt
-python -m dhveegnet sweep configs/sweep_lemon_points.yaml
+    --template configs/stages/2_pca_posthoc.yaml --out configs/stages/2_points.yaml
+python -m dhveegnet sweep configs/stages/2_points.yaml $D
+
+# Stadio 3 (8 training): copia in 3_linear_mlp.yaml le quattro taglie scelte.
+python -m dhveegnet sweep configs/stages/3_linear_mlp.yaml $D
+
+# Stadio 4 (2 + 2 training): copia la taglia al ginocchio; lancia solo ciò che serve.
+python -m dhveegnet sweep configs/stages/4a_pca_fixed.yaml $D
+python -m dhveegnet sweep configs/stages/4b_gmm.yaml $D
 ```
+
+Le run sono riconosciute dal nome: se cambi le dimensioni di un punto, cambiagli anche il nome.
+Le dimensioni scritte nei file degli stadi 3 e 4 sono segnaposto. Rispetto al brief, la PCA
+riaddestrata (4a) viene dopo lineare e MLP. La griglia completa resta in `configs/sweep_lemon.yaml`.
 
 Singolo modello, singola valutazione, report:
 

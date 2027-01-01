@@ -1,0 +1,7 @@
+# Stage 1: hvEEGNet (paper) and the PCA of its features. One training run.
+base_config: [configs/lemon.yaml]
+experiment: sweep_lemon   # same folder for every stage: finished runs are reused
+pca: {max_components: 512}
+methods: []
+priors: [gaussian]
+points: {}

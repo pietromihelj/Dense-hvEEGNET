@@ -1,0 +1,12 @@
+# Stage 4a: fixed PCA projections, trunk frozen and retrained. Two training runs.
+base_config: [configs/lemon.yaml]
+experiment: sweep_lemon   # same folder for every stage: finished runs are reused
+pca: {max_components: 512}
+methods: [pca_fixed, pca_fixed_trunk]
+priors: [gaussian]
+points:   # placeholder: copy here the size at the knee of stage 3.
+          # Runs are skipped by name: if you change the size, change the name too.
+  knee:
+    z1: {layout: flat, dim: 64}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 16, cols: 32}
