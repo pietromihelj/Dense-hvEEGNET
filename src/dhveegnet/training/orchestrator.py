@@ -50,8 +50,9 @@ def _train_and_evaluate(cfg):
     folder = run_dir(cfg)
     if not (folder / "train_summary.json").exists():
         train(cfg)
-    if not (folder / "eval_test" / "metrics.json").exists():
-        evaluate(folder / "best.pt", device=cfg["training"]["device"])
+    # Sweeps decide on validation. The test split is evaluated once, by hand, at the end.
+    if not (folder / "eval_val" / "metrics.json").exists():
+        evaluate(folder / "best.pt", split="val", device=cfg["training"]["device"])
 
 
 def run_sweep(path, overrides: dict | None = None) -> list:
@@ -95,10 +96,10 @@ def run_sweep(path, overrides: dict | None = None) -> list:
     for method in sorted(sweep["methods"], key=METHODS.index):
         for point, latents in sweep["points"].items():
             if method == "pca_posthoc":
-                out = root / f"pca_posthoc_{point}" / "eval_test"
+                out = root / f"pca_posthoc_{point}" / "eval_val"
                 if not (out / "metrics.json").exists():
                     step(f"pca_posthoc_{point}", lambda: evaluate(
-                        best, device=base["training"]["device"], out_dir=out, pca_file=pca_file,
+                        best, split="val", device=base["training"]["device"], out_dir=out, pca_file=pca_file,
                         pca_dims=latents, interpret=False))
                 continue
             for prior in sweep.get("priors", ["gaussian"]):

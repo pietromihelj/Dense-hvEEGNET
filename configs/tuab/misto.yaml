@@ -1,0 +1,12 @@
+# TUAB, normal and abnormal together: compact model only. Apply after configs/tuab.yaml.
+experiment: {name: misto, dir: experiments/tuab}
+data:
+  classes: null
+  cache: cache/tuab_misto
+model:
+  type: dhveegnet
+  bottleneck: linear   # copy here the method and size chosen on LEMON
+  latents:
+    z1: {layout: flat, dim: 64}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 16, cols: 32}

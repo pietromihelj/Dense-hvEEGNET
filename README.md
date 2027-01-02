@@ -92,31 +92,43 @@ python -m dhveegnet prepare --config configs/lemon.yaml --set data.root=$RAW dat
 
 ### Esperimenti a stadi
 
-Ogni stadio si lancia a mano, dopo aver guardato i risultati del precedente: si può saltare o cambiare.
-Tutti scrivono in `experiments/sweep_lemon`, quindi baseline, PCA e run già finite vengono riusate.
+Una scala: ogni gradino si lancia a mano, dopo aver guardato il precedente. Tutti scrivono in
+`experiments/sweep_lemon`, quindi baseline, PCA e run già finite vengono riusate.
 
 ```bash
 D="--set data.root=$RAW data.metadata=$META"
 
-# Stadio 1 (1 training): baseline e scree plot. Guarda PCC, ricostruzioni e scree.
+# 1. Baseline hvEEGNet e scree plot (1 training).
 python -m dhveegnet sweep configs/stages/1_baseline.yaml $D
 
-# Stadio 2 (nessun training): PCA a più taglie, scelte dallo scree.
+# 2. PCA sulle feature della baseline, senza riaddestrare: serve solo a trovare l'intorno delle taglie.
 python -m dhveegnet suggest-sweep --scree experiments/sweep_lemon/pca/scree.json \
     --template configs/stages/2_pca_posthoc.yaml --out configs/stages/2_points.yaml
 python -m dhveegnet sweep configs/stages/2_points.yaml $D
 
-# Stadio 3 (8 training): copia in 3_linear_mlp.yaml le quattro taglie scelte.
-python -m dhveegnet sweep configs/stages/3_linear_mlp.yaml $D
+# 3. Lineare: una taglia per lancio, dalla piccola plausibile; se non passa si sale.
+python -m dhveegnet sweep configs/stages/3_linear.yaml $D
 
-# Stadio 4 (2 + 2 training): copia la taglia al ginocchio; lancia solo ciò che serve.
-python -m dhveegnet sweep configs/stages/4a_pca_fixed.yaml $D
-python -m dhveegnet sweep configs/stages/4b_gmm.yaml $D
+# 4. e 5. MLP e GMM (lineare e MLP): dalla taglia trovata; se passano si scende.
+python -m dhveegnet sweep configs/stages/4_mlp.yaml $D
+python -m dhveegnet sweep configs/stages/5_gmm.yaml $D
 ```
 
-Le run sono riconosciute dal nome: se cambi le dimensioni di un punto, cambiagli anche il nome.
-Le dimensioni scritte nei file degli stadi 3 e 4 sono segnaposto. Rispetto al brief, la PCA
-riaddestrata (4a) viene dopo lineare e MLP. La griglia completa resta in `configs/sweep_lemon.yaml`.
+**Criterio per passare**, sulla validazione: DTW normalizzata entro il 5% dalla baseline
+(`dtw_vs_baseline` nel report) e ricostruzioni che reggono a occhio (`examples_*.png`).
+
+Se nemmeno la taglia grande passa, prima del GMM conviene la stessa taglia con `--set loss.beta=0`:
+distingue un problema di prior da uno di ottimizzazione. Il GMM è il prior di z1, non aggiunge capacità.
+
+**Test:** si usa una sola volta, a scelte fatte, per i numeri del report:
+
+```bash
+python -m dhveegnet evaluate --checkpoint experiments/sweep_lemon/baseline/best.pt --split test
+python -m dhveegnet evaluate --checkpoint experiments/sweep_lemon/<run scelta>/best.pt --split test
+```
+
+Alla fine le taglie restanti, per completare la curva. La griglia completa resta in
+`configs/sweep_lemon.yaml`.
 
 Singolo modello, singola valutazione, report:
 
@@ -140,10 +152,24 @@ Ogni run ha anche `status.json` (stato e tempo residuo) e `metrics.csv`; ogni sw
 
 ## TUAB e classi separate
 
-`configs/tuab.yaml` (19 canali, notch 60 Hz). Per allenare una classe sola:
-`--set "data.classes=[normal]" data.cache=cache/tuab_normal`. Senza filtro il training è misto e le
-etichette servono solo all'analisi. Il lettore TUAB segue il formato documentato: **non è stato
-provato su file veri**.
+`configs/tuab.yaml` (19 canali, notch 60 Hz). Solo modello compatto, un file per insieme di dati:
+
+```bash
+for n in misto normali anormali; do
+  python -m dhveegnet prepare --config configs/tuab.yaml configs/tuab/$n.yaml --set data.root=data/tuab
+  python -m dhveegnet train   --config configs/tuab.yaml configs/tuab/$n.yaml --set data.root=data/tuab
+done
+python -m dhveegnet evaluate --checkpoint experiments/tuab/misto/best.pt --split val
+```
+
+Il GMM si aggiunge con
+`--set model.prior=gmm model.gmm_components=4 experiment.name=misto_gmm4`. Per limitare i tempi:
+`data.max_recordings=N`, che estrae a caso le registrazioni alternando le classi.
+
+- Senza baseline il compatto parte **da zero**, non dal tronco di un hvEEGNet: non è mai stato provato
+  su dati veri. Se non impara, serve la baseline TUAB per inizializzarlo.
+- Il lettore TUAB segue il formato documentato: **non è stato provato su file veri**.
+- Seizure: è un altro corpus (TUSZ) con annotazioni proprie; il lettore è da scrivere.
 
 ## Cose da sapere prima del primo training
 

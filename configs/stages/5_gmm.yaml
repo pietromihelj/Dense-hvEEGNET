@@ -1,12 +1,11 @@
-# Stage 4b: GMM prior on the learned bottlenecks. Two training runs.
+# Stage 5: GMM prior, from the size that passed in stage 3; if it passes, go down.
 base_config: [configs/lemon.yaml]
 experiment: sweep_lemon   # same folder for every stage: finished runs are reused
 pca: {max_components: 512}
 methods: [linear, mlp]
 priors: [gmm]
-points:   # placeholder: copy here the size at the knee of stage 3.
-          # Runs are skipped by name: if you change the size, change the name too.
-  knee:
-    z1: {layout: flat, dim: 64}
+points:   # ONE size per launch. Runs are skipped by name: new size, new name (a, b, c, ...)
+  a:
+    z1: {layout: flat, dim: 32}
     z2: {layout: matrix, rows: 8, cols: 16}
     z3: {layout: matrix, rows: 16, cols: 32}

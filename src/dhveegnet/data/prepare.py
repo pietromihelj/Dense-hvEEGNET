@@ -32,7 +32,23 @@ def _filter_items(items, cfg_data):
         wanted = cfg_data[key]
         if wanted:
             items = [i for i in items if i["meta"].get(field) in wanted]
-    return items[: cfg_data["max_recordings"]] if cfg_data["max_recordings"] else items
+    cap = cfg_data["max_recordings"]
+    return _balanced(items, cap, cfg_data["split_seed"]) if cap and cap < len(items) else items
+
+
+def _balanced(items, cap, seed):
+    """``cap`` recordings drawn at random, taking one class after the other."""
+    rng = np.random.default_rng(seed)
+    groups: dict = {}
+    for item in items:
+        groups.setdefault(str(item["meta"].get("class")), []).append(item)
+    queues = [[g[i] for i in rng.permutation(len(g))] for _, g in sorted(groups.items())]
+    picked = []
+    while len(picked) < cap:
+        for queue in queues:
+            if queue and len(picked) < cap:
+                picked.append(queue.pop())
+    return sorted(picked, key=lambda i: i["path"])
 
 
 def prepare(cfg: dict) -> dict:

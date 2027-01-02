@@ -1,0 +1,12 @@
+# TUAB, abnormal only: compact model only. Apply after configs/tuab.yaml.
+experiment: {name: anormali, dir: experiments/tuab}
+data:
+  classes: [abnormal]
+  cache: cache/tuab_anormali
+model:
+  type: dhveegnet
+  bottleneck: linear   # copy here the method and size chosen on LEMON
+  latents:
+    z1: {layout: flat, dim: 64}
+    z2: {layout: matrix, rows: 8, cols: 16}
+    z3: {layout: matrix, rows: 16, cols: 32}

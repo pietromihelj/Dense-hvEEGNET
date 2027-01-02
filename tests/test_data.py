@@ -118,3 +118,12 @@ def test_tuab_names_and_edf(tmp_path):
     rec = blocks.resample(rec, 250.0)
     assert rec.data.shape == (2, 2500)
     assert read_edf(item["path"], subject="a", recording_id="b").data.shape == (2, 2560)
+
+
+def test_recording_cap_keeps_classes_balanced():
+    from dhveegnet.data.prepare import _filter_items
+
+    items = [{"path": f"{c}/{i:02d}", "meta": {"class": c}} for c in ("abnormal", "normal") for i in range(20)]
+    cfg = {"conditions": None, "age_groups": None, "classes": None, "max_recordings": 10, "split_seed": 0}
+    picked = [i["meta"]["class"] for i in _filter_items(items, cfg)]
+    assert picked.count("abnormal") == picked.count("normal") == 5

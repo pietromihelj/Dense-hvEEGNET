@@ -43,7 +43,13 @@ def results_table(experiments: Path) -> pd.DataFrame:
     return table
 
 
+def _decision_rows(table):
+    """Validation rows when there are any: model choices must not be made on test."""
+    return table[table.split == "val"] if (table.split == "val").any() else table
+
+
 def _compression_curve(table, out):
+    table = _decision_rows(table)
     fig, ax = plt.subplots(figsize=(9, 5.5))
     for method, group in table[table.method != "hveegnet"].groupby("method"):
         group = group.sort_values("dim_total")
@@ -196,7 +202,8 @@ def make_report(experiments, out_dir="reports") -> Path:
             "## All runs", "", _markdown(table[columns]), "",
             "## Compression against error", "", "![curve](compression_curve.png)", ""]
     if "dtw_vs_baseline" in table:
-        ok = table[(table.method != "hveegnet") & (table.dtw_vs_baseline <= MARGIN)]
+        rows = _decision_rows(table)
+        ok = rows[(rows.method != "hveegnet") & (rows.dtw_vs_baseline <= MARGIN)]
         text += ["## Smallest model within the margin", ""]
         if len(ok):
             best = ok.sort_values("dim_total").iloc[0]

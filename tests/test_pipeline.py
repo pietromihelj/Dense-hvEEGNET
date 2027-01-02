@@ -115,10 +115,19 @@ def test_sweep_end_to_end(tmp_path):
 def test_stage_sweeps_are_valid():
     root = Path(__file__).resolve().parents[1]
     files = sorted((root / "configs" / "stages").glob("*.yaml"))
-    assert len(files) >= 5
+    assert len(files) == 5
     for path in files:
         sweep = load_sweep(path)
         base = load_config([root / p for p in sweep["base_config"]])
         assert sweep["experiment"] == "sweep_lemon"
         for latents in sweep["points"].values():
             apply_overrides(base, {"model.type": "dhveegnet", **{f"model.latents.{z}": v for z, v in latents.items()}})
+
+
+def test_tuab_configs_are_valid():
+    root = Path(__file__).resolve().parents[1]
+    files = sorted((root / "configs" / "tuab").glob("*.yaml"))
+    assert len(files) == 3
+    for path in files:
+        cfg = load_config([root / "configs" / "tuab.yaml", path])
+        assert cfg["data"]["dataset"] == "tuab" and cfg["model"]["type"] == "dhveegnet"
