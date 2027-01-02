@@ -1,13 +1,15 @@
 # Volatile — sessione corrente
 
-**Ultimo aggiornamento:** 2027-01-01
+**Ultimo aggiornamento:** 2027-01-02
 
 ## Dove siamo
-Codice completo su GitHub (`pietromihelj/Dense-hvEEGNET`, pubblico), loss soft-DTW + MSE. Nessun training vero, mai eseguito su GPU.
+Codice completo su GitHub (`pietromihelj/Dense-hvEEGNET`, pubblico). Nessun training vero. Su T4 (2027-01-02)
+`check_softdtw_gpu.py` 15/15: soft-DTW, DTW delle metriche e PLV su GPU. Numeri in `risultati.md`.
 
 ## Prossimi passi
-1. Pietro: i due script in `scripts/colab/` su Colab (T4), poi mandare l'output.
-2. Sul fisso (RTX 5080): `check_gpu_speed.py`, `lemon-channels`, `prepare`, baseline, PCA, sweep.
+1. Sul fisso (RTX 5080): ambiente conda condiviso (`ambiente.md`), controlli GPU, `check_gpu_speed.py`.
+2. `lemon-channels`, `prepare`, poi la scala degli esperimenti (`configs/stages/`, comandi nel README).
+3. Richiedere l'accesso al TUAB; lettore seizure (TUSZ) da scrivere mentre si addestra la prima parte.
 
 ## Aperto
 - Confermare la lista dei 61 canali LEMON (T7, TP7 dedotti) e la politica per i canali mancanti.

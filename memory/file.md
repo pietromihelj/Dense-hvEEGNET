@@ -1,6 +1,6 @@
 # Memoria applicativa
 
-**Ultimo aggiornamento:** 2027-01-01
+**Ultimo aggiornamento:** 2027-01-02
 
 ## Struttura
 Pacchetto `src/dhveegnet/`, CLI `python -m dhveegnet <comando>` (`__main__.py`):
@@ -18,13 +18,14 @@ prepare, train, pca, evaluate, sweep, suggest-sweep, report, lemon-channels.
 | `models/hveegnet.py` | baseline (codice degli autori) |
 | `models/dhveegnet.py` | schema compatto; `compress.py` PCA/lineare/MLP flat o matrix; `priors.py` GMM |
 | `models/build.py` | costruzione, trasferimento dal baseline, checkpoint |
-| `losses/softdtw.py`, `vae.py` | soft-DTW/DTW con gradiente proprio; loss combinata + KL |
+| `losses/softdtw.py`, `vae.py` | soft-DTW/DTW con gradiente proprio (backend CUDA o PyTorch); loss combinata + KL |
+| `losses/softdtw_cells.py`, `softdtw_cuda.py` | cella della ricorsione (testata su CPU) e kernel numba-cuda |
 | `metrics/` | ricostruzione e latenti |
 | `training/trainer.py`, `orchestrator.py` | training/resume/TensorBoard; sweep da YAML |
 | `interpretation/pca.py` | PCA streaming di h1,h2,h3 |
 | `evaluation/evaluate.py`, `report.py` | metriche, PCA post-hoc, figure e `report.md` |
 
-Fuori dal pacchetto: `configs/` (synthetic, lemon, tuab, sweep_*), `scripts/colab/`, `tests/`, `docs/differences.md`.
+Fuori dal pacchetto: `configs/` (synthetic, lemon, tuab, sweep_*, `stages/`, `tuab/`), `scripts/colab/`, `tests/`, `docs/differences.md`.
 
 ## Convenzioni
 - Nessuna dimensione fissa su canali o tempo: tutto da `feature_shapes`.

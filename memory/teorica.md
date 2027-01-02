@@ -1,6 +1,6 @@
 # Memoria teorica
 
-**Ultimo aggiornamento:** 2027-01-01
+**Ultimo aggiornamento:** 2027-01-02
 
 > Sapere stabile: fondamenta + storico dei ragionamenti, risultati e loro significato,
 > il *perché* delle direzioni prese. Cresce nel tempo, senza doppioni.
@@ -23,6 +23,23 @@
 - **Scarti:** si buttano i segmenti difettosi. Canale mancante per un intero soggetto: decidere dopo il conteggio (`lemon-channels`).
 
 ## Storico ragionamenti e risultati
+### 2027-01-02 Metriche
+- Decisione di Pietro: Phase MAE tolta (lenta, ridondante fra molte altre); resta la PLV MAE per banda. Su GPU solo le metriche costose (DTW, PLV): le altre costano centesimi di secondo.
+### 2027-01-02 La scala degli esperimenti (sostituisce gli stadi del 2027-01-01)
+- Deciso da Pietro: baseline; PCA post-hoc solo per trovare l'intorno delle taglie (niente PCA riaddestrate, scostamento dal brief); lineare dalla taglia piccola, si sale fino al minimo che funziona; MLP e GMM da lì, si scende.
+- Passa: DTW normalizzata su validazione entro il 5% dalla baseline + controllo visivo. Il test si usa una volta, a fine scelte.
+- LEMON completo tagliato: basta il sottoinsieme giovani EC; la trasferibilità si giudica da loss e metriche su TUAB.
+- TUAB: solo compatto (misto, normali, anormali); baseline TUAB solo se le metriche insospettiscono. È ricerca aperta, senza obiettivo di funzionamento; poi magari seizure (TUSZ, lettore da scrivere). Nel TUH non c'è un corpus sleep.
+
+### 2027-01-01 Esperimenti a stadi
+- Deciso da Pietro: stadi, perché a seconda dei risultati alcune prove si fanno e altre no. 1 baseline+scree, 2 PCA post-hoc, 3 lineare+MLP su 4 taglie, 4 PCA fissa e GMM al ginocchio (13 training invece di 33; circa 16 giorni di GPU con LEMON completo e TUAB, stima da T4).
+- Scostamento dal brief: la PCA riaddestrata viene dopo lineare e MLP.
+
+### 2027-01-01 Soft-DTW con kernel numba-cuda
+- Su T4 la versione PyTorch era il collo di bottiglia (ciclo Python sulle anti-diagonali ripetuto per ogni chunk). Pietro ha chiesto la versione su GPU.
+- Un lancio per anti-diagonale, griglia (coppie, celle); matrice R (T, T, coppie) float32. La versione PyTorch resta come riferimento e ripiego (`loss.dtw_backend`). [superato 2027-01-02: anche la DTW delle metriche ha il suo kernel]
+- numba-cuda è in sola manutenzione secondo la sua documentazione: se smettesse di funzionare, l'alternativa è riscrivere i due kernel.
+
 ### 2027-01-01 Prima stesura del codice
 - Latenti originali (61 canali): z1 1.600, z2 16.000, z3 488.000 = 505.600, contro 61.000 valori in ingresso. Default compatto: 704.
 - soft-DTW riscritta in PyTorch (stessa definizione del CUDA degli autori: gamma 1, distanza quadratica, somma sui canali); gradiente uguale a un riferimento ingenuo.
