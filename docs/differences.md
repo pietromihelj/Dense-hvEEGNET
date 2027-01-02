@@ -30,3 +30,7 @@ Project scheme, not the authors':
 
 Comparing baseline and compact model therefore changes two things: latent size and how the encoders
 are conditioned.
+
+## Metriche di fase
+
+Phase MAE con wavelet di Morlet (`cmor1.5-1.0`, 60 frequenze 1-30 Hz come nella tesi, piu' 30-45 Hz), riportata per banda. PLV MAE per banda (Butterworth 4, fase zero, poi Hilbert). Sui segmenti di 4 s i bordi pesano sulle frequenze piu' basse.
