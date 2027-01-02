@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import torch
-from scipy.signal import butter, hilbert, sosfiltfilt
+from scipy.signal import butter, sosfreqz
 
 from ..losses.softdtw import dtw
 
@@ -52,24 +52,51 @@ def correlation_mae(x, y):
     return _off_diagonal_mae(_corr_matrix(x), _corr_matrix(y))
 
 
-def _plv_matrix(x):
-    u = np.exp(1j * np.angle(hilbert(x, axis=-1)))
-    return np.abs(u @ u.conj().transpose(0, 2, 1)) / x.shape[-1]
+def _band_gain(band, sfreq, n):
+    """Gain of the zero-phase 4th order Butterworth band-pass on an n-point FFT, one-sided.
+
+    |H|^2 is what filtering forwards and backwards applies. Positive frequencies
+    are doubled and negative ones removed, so the inverse FFT is the analytic
+    (Hilbert) signal of the filtered one.
+    """
+    sos = butter(4, band, btype="bandpass", fs=sfreq, output="sos")
+    freqs = np.fft.fftfreq(n, 1 / sfreq)
+    gain = np.abs(sosfreqz(sos, worN=np.abs(freqs), fs=sfreq)[1]) ** 2
+    gain[freqs > 0] *= 2
+    gain[freqs < 0] = 0
+    return gain
 
 
-def plv_mae(x, y, sfreq) -> dict:
+def _plv_matrix(spectrum, gain, pad, t):
+    analytic = torch.fft.ifft(spectrum * gain)[..., pad:pad + t]
+    u = analytic / analytic.abs().clamp_min(EPS)
+    return (u @ u.conj().transpose(1, 2)).abs() / t
+
+
+def plv_mae(x, y, sfreq, device="cpu") -> dict:
     """Difference between the channel-by-channel phase locking value matrices, per band.
 
-    Both signals are band-passed (4th order Butterworth, zero phase) before the
-    Hilbert transform. ``plv_mae`` is the mean of the bands up to 30 Hz. Arrays (N,).
+    PyTorch, on ``device``: band-pass and Hilbert transform are one multiplication
+    in the frequency domain. ``plv_mae`` is the mean of the bands up to 30 Hz.
+    Arrays (N,).
     """
+    t = x.shape[-1]
+    pad = t - 1                              # odd extension, to keep the edges out of the window
+    def spectrum_of(a):
+        a = torch.as_tensor(a, device=device, dtype=torch.float32)
+        left = 2 * a[..., :1] - a[..., 1:pad + 1].flip(-1)
+        right = 2 * a[..., -1:] - a[..., -pad - 1:-1].flip(-1)
+        return torch.fft.fft(torch.cat([left, a, right], dim=-1))
+
+    sx, sy = spectrum_of(x), spectrum_of(y)
+    off = ~torch.eye(x.shape[1], dtype=torch.bool, device=device)
     out = {}
     for name, band in PLV_BANDS.items():
         if band[1] >= sfreq / 2:
             continue
-        sos = butter(4, band, btype="bandpass", fs=sfreq, output="sos")
-        out[f"plv_mae_{name}"] = _off_diagonal_mae(_plv_matrix(sosfiltfilt(sos, x, axis=-1)),
-                                                   _plv_matrix(sosfiltfilt(sos, y, axis=-1)))
+        gain = torch.as_tensor(_band_gain(band, sfreq, sx.shape[-1]), device=device, dtype=torch.float32)
+        diff = (_plv_matrix(sx, gain, pad, t) - _plv_matrix(sy, gain, pad, t)).abs()
+        out[f"plv_mae_{name}"] = diff[:, off].mean(-1).cpu().numpy()
     low = [v for k, v in out.items() if k != "plv_mae_gamma"]
     return {"plv_mae": np.mean(low, axis=0), **out}
 
@@ -103,7 +130,7 @@ def all_metrics(x, y, sfreq, device="cpu", dtw_chunk=512) -> dict:
         "dtw": normalized_dtw(x, y, device, dtw_chunk),
         "pcc": pcc(x, y), "nrmse": nrmse(x, y), "corr_mae": correlation_mae(x, y),
         "amplitude_original": mean_amplitude(x), "amplitude_reconstructed": mean_amplitude(y),
-        **plv_mae(x, y, sfreq),
+        **plv_mae(x, y, sfreq, device),
     }
     out["amplitude_abs_diff"] = np.abs(out["amplitude_original"] - out["amplitude_reconstructed"])
     px, py = band_power(x, sfreq), band_power(y, sfreq)

@@ -33,4 +33,4 @@ are conditioned.
 
 ## Metriche di fase
 
-Solo PLV MAE, per banda (Butterworth 4, fase zero, poi Hilbert). La Phase MAE del brief e' stata tolta (decisione di Pietro, 2027-01-02): lenta da calcolare e ridondante fra le molte altre metriche.
+Solo PLV MAE, per banda (guadagno di un Butterworth 4 a fase zero e trasformata di Hilbert nel dominio della frequenza, in PyTorch). La Phase MAE del brief e' stata tolta (decisione di Pietro, 2027-01-02): lenta da calcolare e ridondante fra le molte altre metriche.

@@ -25,6 +25,7 @@ def _device_cells():
 _cells = _device_cells()
 forward_cell = cuda.jit(device=True)(_cells.forward_cell)
 backward_cell = cuda.jit(device=True)(_cells.backward_cell)
+dtw_cell = cuda.jit(device=True)(_cells.dtw_cell)
 
 # Short anti-diagonals make small grids by construction: one warning per size is only noise.
 warnings.filterwarnings("ignore", message="Grid size .* low occupancy")
@@ -44,7 +45,14 @@ def backward_diagonal(R, E, grad, x, y, k, lo, length, gamma):
         backward_cell(R, E, grad, x, y, b, lo + p, k, gamma)
 
 
+def dtw_diagonal(cost, steps, x, y, k, lo, length):
+    b, p = cuda.grid(2)
+    if b < x.shape[1] and p < length:
+        dtw_cell(cost, steps, x, y, b, lo + p, k)
+
+
 forward_kernel = cuda.jit(forward_diagonal)
+dtw_kernel = cuda.jit(dtw_diagonal)
 backward_kernel = cuda.jit(backward_diagonal)
 
 
@@ -81,3 +89,18 @@ def soft_dtw_chunk(x, y, gamma, need_grad):
     cuda.synchronize()
     values = r[t - 1, t - 1].clone()
     return values, None if grad is None else grad.t().contiguous()
+
+
+def dtw_chunk(x, y):
+    """x, y: (N, T) float32 CUDA tensors. Returns (accumulated cost, path length)."""
+    n, t = x.shape
+    xt, yt = x.detach().t().contiguous(), y.detach().t().contiguous()
+    cost = torch.empty((3, t, n), dtype=torch.float32, device=x.device)
+    steps = torch.empty((3, t, n), dtype=torch.float32, device=x.device)
+    torch.cuda.synchronize()
+    C, S, X, Y = (cuda.as_cuda_array(a) for a in (cost, steps, xt, yt))
+    for k, lo, length in _diagonals(t):
+        dtw_kernel[_grid(n, length), THREADS](C, S, X, Y, k, lo, length)
+    cuda.synchronize()
+    last = (2 * t - 2) % 3
+    return cost[last, t - 1].clone(), steps[last, t - 1].clone()

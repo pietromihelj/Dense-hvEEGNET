@@ -1,4 +1,4 @@
-"""One cell of the soft-DTW recursion and of its gradient.
+"""One cell of the soft-DTW recursion, of its gradient, and of classic DTW.
 
 Plain Python on purpose: the same functions are compiled as CUDA device functions
 (softdtw_cuda.py) and run as they are, on CPU arrays, by the tests.
@@ -74,3 +74,28 @@ def backward_cell(R, E, grad, x, y, b, i, k, gamma):
     diff = x[i, b] - y[j, b]
     # Each row i appears once on an anti-diagonal, so threads never collide here.
     grad[i, b] += (weight + weight) * diff
+
+
+def dtw_cell(cost, steps, x, y, b, i, k):
+    """Classic DTW and warping path length, keeping only three anti-diagonals.
+
+    cost, steps   (3, T, N): anti-diagonal k lives in slot k % 3, indexed by row i.
+    Ties are broken in the order (i-1, j), (i, j-1), (i-1, j-1), as in the PyTorch version.
+    """
+    j = k - i
+    diff = x[i, b] - y[j, b]
+    best = np.float32(math.inf)
+    length = np.float32(0.0)
+    if k == 0:
+        best = np.float32(0.0)
+    if i > 0:
+        best = cost[(k - 1) % 3, i - 1, b]
+        length = steps[(k - 1) % 3, i - 1, b]
+    if j > 0 and cost[(k - 1) % 3, i, b] < best:
+        best = cost[(k - 1) % 3, i, b]
+        length = steps[(k - 1) % 3, i, b]
+    if i > 0 and j > 0 and cost[(k - 2) % 3, i - 1, b] < best:
+        best = cost[(k - 2) % 3, i - 1, b]
+        length = steps[(k - 2) % 3, i - 1, b]
+    cost[k % 3, i, b] = diff * diff + best
+    steps[k % 3, i, b] = length + np.float32(1.0)

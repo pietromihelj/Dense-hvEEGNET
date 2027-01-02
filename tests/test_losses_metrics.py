@@ -115,3 +115,46 @@ def test_plv_is_reported_per_band():
     plv = R.plv_mae(x, x.copy(), sfreq)
     assert set(plv) == {"plv_mae", *(f"plv_mae_{b}" for b in R.PLV_BANDS)}
     assert all(v.shape == (2,) and np.abs(v).max() < 1e-6 for v in plv.values())
+
+
+def test_plv_matches_the_scipy_reference():
+    """Same filter, edge extension and Hilbert transform done with scipy."""
+    from scipy.signal import butter, hilbert, sosfiltfilt
+
+    sfreq, rng = 250.0, np.random.default_rng(1)
+    common = rng.standard_normal((4, 1, 1000))
+    x = (common + rng.standard_normal((4, 5, 1000))).astype(np.float32) * 10
+    y = x + rng.standard_normal(x.shape).astype(np.float32) * 5
+    mine = R.plv_mae(x, y, sfreq)
+    off = ~np.eye(5, dtype=bool)
+
+    def matrix(a, band):
+        sos = butter(4, band, btype="bandpass", fs=sfreq, output="sos")
+        # odd extension of a whole window on both sides, filtered forwards and backwards
+        left = 2 * a[..., :1] - a[..., 1:][..., ::-1]
+        right = 2 * a[..., -1:] - a[..., :-1][..., ::-1]
+        filtered = sosfiltfilt(sos, np.concatenate([left, a, right], -1), axis=-1, padlen=0)
+        u = np.exp(1j * np.angle(hilbert(filtered, axis=-1)[..., a.shape[-1] - 1:2 * a.shape[-1] - 1]))
+        return np.abs(u @ u.conj().transpose(0, 2, 1)) / a.shape[-1]
+
+    for name, band in R.PLV_BANDS.items():
+        ref = np.abs(matrix(x, band) - matrix(y, band))[:, off].mean(-1)
+        np.testing.assert_allclose(mine[f"plv_mae_{name}"], ref, atol=0.002, err_msg=name)
+
+
+@pytest.mark.parametrize("length", [1, 2, 17])
+def test_dtw_cuda_cell_matches_the_torch_backend(length):
+    torch.manual_seed(0)
+    pairs = 3
+    x, y = torch.randn(pairs, length) * 5, torch.randn(pairs, length) * 5
+    ref_cost, ref_steps = dtw(x, y, backend="torch")
+    X, Y = x.t().numpy().copy(), y.t().numpy().copy()
+    cost = np.full((3, length, pairs), np.nan, dtype=np.float32)
+    steps = np.full((3, length, pairs), np.nan, dtype=np.float32)
+    for k in range(2 * length - 1):
+        for i in range(max(0, k - length + 1), min(k, length - 1) + 1):
+            for b in range(pairs):
+                softdtw_cells.dtw_cell(cost, steps, X, Y, b, i, k)
+    last = (2 * length - 2) % 3
+    torch.testing.assert_close(torch.from_numpy(cost[last, -1]), ref_cost, rtol=1e-4, atol=1e-3)
+    assert torch.equal(torch.from_numpy(steps[last, -1]), ref_steps.float())

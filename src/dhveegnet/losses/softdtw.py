@@ -156,8 +156,11 @@ def soft_dtw(x, y, gamma: float = 1.0, chunk: int = 512, backend: str = "auto"):
 
 
 @torch.no_grad()
-def dtw(x, y, chunk: int = 512):
+def dtw(x, y, chunk: int = 512, backend: str = "auto"):
     """Classic DTW. Returns (accumulated cost, warping path length), each (N,)."""
+    if resolve_backend(x, backend) == "cuda":
+        # Only three anti-diagonals are kept, so all pairs fit in one go.
+        return _cuda_kernels()[0].dtw_chunk(x.float(), y.float())
     costs, lengths = [], []
     for start in range(0, x.shape[0], chunk):
         xc, yc = x[start:start + chunk].float(), y[start:start + chunk].float()
