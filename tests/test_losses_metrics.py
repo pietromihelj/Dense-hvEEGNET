@@ -61,13 +61,12 @@ def test_metrics_on_identical_and_shifted_signals():
     t = np.arange(1000) / sfreq
     x = np.stack([np.sin(2 * np.pi * 10 * t), np.cos(2 * np.pi * 6 * t)])[None].astype(np.float32) * 10
     same = R.all_metrics(x, x.copy(), sfreq)
-    for key in ("dtw", "nrmse", "phase_mae", "corr_mae", "plv_mae", "band_alpha_rel_error"):
+    for key in ("dtw", "nrmse", "corr_mae", "plv_mae", "band_alpha_rel_error"):
         assert np.abs(same[key]).max() < 1e-5, key
     np.testing.assert_allclose(same["pcc"], 1, atol=1e-5)
     flipped = R.all_metrics(x, -x, sfreq)
     np.testing.assert_allclose(flipped["pcc"], -1, atol=1e-5)
     np.testing.assert_allclose(flipped["nrmse"], 2, atol=1e-3)
-    assert flipped["phase_mae"].mean() == pytest.approx(np.pi, abs=1e-2)
     power = R.band_power(x, sfreq)
     assert power["alpha"][0, 0] == pytest.approx(50, rel=0.02)   # sine of amplitude 10
 
@@ -110,17 +109,9 @@ def test_cuda_cell_functions_match_the_torch_backend(gamma, length):
     torch.testing.assert_close(torch.from_numpy(grad.T), mine.grad, rtol=1e-3, atol=1e-3)
 
 
-def test_phase_metrics_are_per_band():
-    """A shift that only touches the 10 Hz component shows up in alpha and nowhere else."""
+def test_plv_is_reported_per_band():
     sfreq = 250.0
-    t = np.arange(1000) / sfreq
-    slow = np.sin(2 * np.pi * 2.5 * t)
-    x = np.stack([slow + np.sin(2 * np.pi * 10.5 * t), slow + np.cos(2 * np.pi * 10.5 * t)])[None] * 10
-    y = np.stack([slow + np.sin(2 * np.pi * 10.5 * t + np.pi / 4), slow + np.cos(2 * np.pi * 10.5 * t)])[None] * 10
-    phase = R.phase_mae(x, y, sfreq)
-    assert phase["phase_mae_alpha"][0, 0] == pytest.approx(np.pi / 4, abs=0.1)
-    assert phase["phase_mae_delta"][0, 0] < 0.05
-    assert np.abs(phase["phase_mae_alpha"][0, 1]) < 1e-6
-    plv = R.plv_mae(x, y, sfreq)
-    assert set(plv) == {"plv_mae", *(f"plv_mae_{b}" for b in R.PHASE_BANDS)}
-    assert all(v.shape == (1,) for v in plv.values())
+    x = np.random.default_rng(0).standard_normal((2, 3, 1000)).astype(np.float32) * 10
+    plv = R.plv_mae(x, x.copy(), sfreq)
+    assert set(plv) == {"plv_mae", *(f"plv_mae_{b}" for b in R.PLV_BANDS)}
+    assert all(v.shape == (2,) and np.abs(v).max() < 1e-6 for v in plv.values())

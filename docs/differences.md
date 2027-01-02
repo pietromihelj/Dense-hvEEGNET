@@ -33,4 +33,4 @@ are conditioned.
 
 ## Metriche di fase
 
-Phase MAE con wavelet di Morlet (`cmor1.5-1.0`, 60 frequenze 1-30 Hz come nella tesi, piu' 30-45 Hz), riportata per banda. PLV MAE per banda (Butterworth 4, fase zero, poi Hilbert). Sui segmenti di 4 s i bordi pesano sulle frequenze piu' basse.
+Solo PLV MAE, per banda (Butterworth 4, fase zero, poi Hilbert). La Phase MAE del brief e' stata tolta (decisione di Pietro, 2027-01-02): lenta da calcolare e ridondante fra le molte altre metriche.

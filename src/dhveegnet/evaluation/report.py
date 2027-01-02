@@ -28,7 +28,7 @@ def results_table(experiments: Path) -> pd.DataFrame:
                **{f"dim_{k}": v for k, v in m["sizes"]["model"].items()},
                "compression_ratio": m["sizes"]["compression_ratio"],
                **{k: m["reconstruction"].get(k) for k in
-                  ("dtw", "soft_dtw", "mse", "pcc", "nrmse", "phase_mae", "corr_mae", "plv_mae")}}
+                  ("dtw", "soft_dtw", "mse", "pcc", "nrmse", "corr_mae", "plv_mae")}}
         for level, units in m.get("latents", {}).items():
             row[f"active_{level}"] = units["active_units"]
             row[f"kl_{level}"] = units["kl_total"]

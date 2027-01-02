@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Dense Hierarchical Variational EEGNet"
 requires-python = ">=3.10"
 # torch is installed separately, with the CUDA build that matches the machine (see README).
-dependencies = ["numpy", "scipy", "scikit-learn", "pandas", "matplotlib", "pyyaml", "mne", "tensorboard", "PyWavelets"]
+dependencies = ["numpy", "scipy", "scikit-learn", "pandas", "matplotlib", "pyyaml", "mne", "tensorboard"]
 
 [project.optional-dependencies]
 test = ["pytest", "eeglabio", "edfio"]

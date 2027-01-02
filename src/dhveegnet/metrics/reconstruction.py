@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import numpy as np
-import pywt
 import torch
 from scipy.signal import butter, hilbert, sosfiltfilt
 
@@ -10,12 +9,9 @@ from ..losses.softdtw import dtw
 
 BANDS = {"delta": (0.5, 4), "theta": (4, 8), "alpha": (8, 13), "beta": (13, 30), "gamma": (30, 45),
          "high_gamma": (55, 95)}
-# Phase metrics: the bands of Pietro's Bachelor thesis, plus gamma up to the LEMON low-pass.
-PHASE_BANDS = {"delta": (1, 4), "theta": (4, 8), "alpha": (8, 13), "low_beta": (13, 20),
-               "high_beta": (20, 30), "gamma": (30, 45)}
-WAVELET = "cmor1.5-1.0"                                      # complex Morlet, as in the thesis
-THESIS_FREQS = np.logspace(0, np.log10(30), 60)              # 1-30 Hz
-PHASE_FREQS = np.concatenate([THESIS_FREQS, np.logspace(np.log10(30), np.log10(45), 10)[1:]])
+# PLV bands: those of Pietro's Bachelor thesis, plus gamma up to the LEMON low-pass.
+PLV_BANDS = {"delta": (1, 4), "theta": (4, 8), "alpha": (8, 13), "low_beta": (13, 20),
+             "high_beta": (20, 30), "gamma": (30, 45)}
 EPS = 1e-12
 
 
@@ -37,30 +33,6 @@ def pcc(x, y):
 def nrmse(x, y):
     """RMSE divided by the standard deviation of the original signal."""
     return np.sqrt(((x - y) ** 2).mean(-1)) / (x.std(-1) + EPS)
-
-
-def phase_mae(x, y, sfreq) -> dict:
-    """Absolute circular difference of the Morlet wavelet phase, averaged per band.
-
-    ``phase_mae`` is the mean over the 60 frequencies between 1 and 30 Hz used in
-    the thesis; ``phase_mae_<band>`` splits by band. Arrays (N, C), radians.
-    """
-    scales = pywt.central_frequency(WAVELET) * sfreq / PHASE_FREQS
-    per_freq = []
-    for start in range(0, len(scales), 10):   # a few scales at a time: pywt reuses the signal FFT
-        block = scales[start:start + 10]
-        a, _ = pywt.cwt(x, block, WAVELET, sampling_period=1 / sfreq, method="fft", axis=-1)
-        b, _ = pywt.cwt(y, block, WAVELET, sampling_period=1 / sfreq, method="fft", axis=-1)
-        per_freq.append(np.abs(np.angle(a * np.conj(b))).mean(-1))
-    per_freq = np.concatenate(per_freq)                             # (F, N, C)
-    n_thesis = len(THESIS_FREQS)
-    out = {"phase_mae": per_freq[:n_thesis].mean(0)}
-    for name, (low, high) in PHASE_BANDS.items():
-        # the band edges are open above, except that 30 Hz closes the thesis range
-        top = PHASE_FREQS <= high + 1e-9 if name == "high_beta" else PHASE_FREQS < high - 1e-9
-        bottom = PHASE_FREQS > low + 1e-9 if name == "gamma" else PHASE_FREQS >= low - 1e-9
-        out[f"phase_mae_{name}"] = per_freq[top & bottom].mean(0)
-    return out
 
 
 def _off_diagonal_mae(a, b):
@@ -92,7 +64,7 @@ def plv_mae(x, y, sfreq) -> dict:
     Hilbert transform. ``plv_mae`` is the mean of the bands up to 30 Hz. Arrays (N,).
     """
     out = {}
-    for name, band in PHASE_BANDS.items():
+    for name, band in PLV_BANDS.items():
         if band[1] >= sfreq / 2:
             continue
         sos = butter(4, band, btype="bandpass", fs=sfreq, output="sos")
@@ -131,7 +103,7 @@ def all_metrics(x, y, sfreq, device="cpu", dtw_chunk=512) -> dict:
         "dtw": normalized_dtw(x, y, device, dtw_chunk),
         "pcc": pcc(x, y), "nrmse": nrmse(x, y), "corr_mae": correlation_mae(x, y),
         "amplitude_original": mean_amplitude(x), "amplitude_reconstructed": mean_amplitude(y),
-        **phase_mae(x, y, sfreq), **plv_mae(x, y, sfreq),
+        **plv_mae(x, y, sfreq),
     }
     out["amplitude_abs_diff"] = np.abs(out["amplitude_original"] - out["amplitude_reconstructed"])
     px, py = band_power(x, sfreq), band_power(y, sfreq)
