@@ -155,16 +155,22 @@ Ogni run ha anche `status.json` (stato e tempo residuo) e `metrics.csv`; ogni sw
 `configs/tuab.yaml` (19 canali, notch 60 Hz). Solo modello compatto, un file per insieme di dati:
 
 ```bash
+# Una sola volta: tutto il TUAB in cache/tuab (le classi si filtrano leggendo la cache).
+python -m dhveegnet prepare --config configs/tuab.yaml --set data.root=data/tuab
 for n in misto normali anormali; do
-  python -m dhveegnet prepare --config configs/tuab.yaml configs/tuab/$n.yaml --set data.root=data/tuab
-  python -m dhveegnet train   --config configs/tuab.yaml configs/tuab/$n.yaml --set data.root=data/tuab
+  python -m dhveegnet train --config configs/tuab.yaml configs/tuab/$n.yaml
 done
 python -m dhveegnet evaluate --checkpoint experiments/tuab/misto/best.pt --split val
 ```
 
 Il GMM si aggiunge con
-`--set model.prior=gmm model.gmm_components=4 experiment.name=misto_gmm4`. Per limitare i tempi:
-`data.max_recordings=N`, che estrae a caso le registrazioni alternando le classi.
+`--set model.prior=gmm model.gmm_components=4 experiment.name=misto_gmm4`. Ogni epoca usa
+12.000 segmenti estratti di nuovo a caso (`training.max_train_batches`), validazione e valutazione un
+sottoinsieme sparso su tutto lo split: il tempo non dipende dalla dimensione del dataset. Dopo `prepare`
+gli originali si possono cancellare.
+
+Il modello da usare è quello che ha vinto su LEMON (metodo, taglia e prior): copiarlo nei tre file di
+`configs/tuab/`. Il GMM si aggiunge altrimenti solo se dai latenti non si capisce nulla.
 
 - Senza baseline il compatto parte **da zero**, non dal tronco di un hvEEGNet: non è mai stato provato
   su dati veri. Se non impara, serve la baseline TUAB per inizializzarlo.

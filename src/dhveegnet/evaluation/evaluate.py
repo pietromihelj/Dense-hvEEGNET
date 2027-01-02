@@ -121,7 +121,7 @@ def evaluate(checkpoint, split="test", device="cuda", cache=None, out_dir=None, 
     cfg = ckpt["config"]
     cache = cache or cfg["data"]["cache"]
     max_segments = cfg["evaluation"]["max_segments"]
-    data = Segments(cache, split, max_segments)
+    data = Segments(cache, split, max_segments, cfg["data"]["classes"])
     if data.info["channels"] != ckpt["channels"]:
         raise ValueError("The cache and the checkpoint use different channels")
     hook = None
@@ -196,7 +196,7 @@ def _interpret(model, result, data, cache, device, cfg, out) -> dict:
             variables[f"{name}={uniques[1]}"] = (values == uniques[1]).astype(float)
     report = {"correlations": latent_metrics.correlations(z, variables), "probes": {}}
 
-    train = Segments(cache, "train", cfg["evaluation"]["max_segments"])
+    train = Segments(cache, "train", cfg["evaluation"]["max_segments"], cfg["data"]["classes"])
     train_result = _collect(model, train, device, cfg, keep_signals=False)
     for name, values in labels.items():
         probe = latent_metrics.linear_probe(train_result["z1"], train.table[name].astype(str).to_numpy(),

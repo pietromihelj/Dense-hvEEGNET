@@ -59,7 +59,9 @@ class Trainer:
         self.dir.mkdir(parents=True, exist_ok=True)
 
         cache = cfg["data"]["cache"]
-        train_set, val_set = Segments(cache, "train"), Segments(cache, "val")
+        classes = cfg["data"]["classes"]
+        train_set = Segments(cache, "train", classes=classes)
+        val_set = Segments(cache, "val", t["max_val_segments"], classes)
         self.info = train_set.info
         workers = t["num_workers"]
         self.train_loader = loader(train_set, t["batch_size"], True, workers, cfg["experiment"]["seed"])
@@ -163,6 +165,8 @@ class Trainer:
                 tick = time.time()
                 if self.device.type == "cuda":
                     torch.cuda.reset_peak_memory_stats()
+                # With max_train_batches every epoch draws its own subset, also after a resume.
+                self.train_loader.generator.manual_seed(self.cfg["experiment"]["seed"] + self.epoch)
                 train = self._run_epoch(self.train_loader, True, writer)
                 val = self._run_epoch(self.val_loader, False, writer)
                 self.scheduler.step()

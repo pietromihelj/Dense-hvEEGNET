@@ -137,7 +137,8 @@ def run_pca(checkpoint, out_dir, cfg_latents: dict, cache=None, device="cuda", b
     model, ckpt = load_checkpoint(checkpoint, device)
     if ckpt["config"]["model"]["type"] != "hveegnet":
         raise ValueError("PCA is fitted on the features of a trained hveegnet baseline")
-    data = Segments(cache or ckpt["config"]["data"]["cache"], "train", max_segments)
+    data = Segments(cache or ckpt["config"]["data"]["cache"], "train", max_segments,
+                    ckpt["config"]["data"]["classes"])
     specs = {FEATURE_OF[z]: spec["layout"] for z, spec in cfg_latents.items()}
     levels = fit_pca(_Features(model, loader(data, batch_size), device), specs, max_components)
     out = Path(out_dir)

@@ -9,7 +9,8 @@ Codice completo su GitHub (`pietromihelj/Dense-hvEEGNET`, pubblico). Nessun trai
 ## Prossimi passi
 1. Sul fisso (RTX 5080): ambiente conda condiviso (`ambiente.md`), controlli GPU, `check_gpu_speed.py`.
 2. `lemon-channels`, `prepare`, poi la scala degli esperimenti (`configs/stages/`, comandi nel README).
-3. Richiedere l'accesso al TUAB; lettore seizure (TUSZ) da scrivere mentre si addestra la prima parte.
+3. Dati: LEMON giovani EC (circa 4 GB); TUAB intero in `cache/tuab` (circa 75 GB, originali cancellabili dopo `prepare`).
+4. Richiedere l'accesso al TUAB; lettore seizure (TUSZ) da scrivere mentre si addestra la prima parte.
 
 ## Aperto
 - Confermare la lista dei 61 canali LEMON (T7, TP7 dedotti) e la politica per i canali mancanti.

@@ -127,3 +127,15 @@ def test_recording_cap_keeps_classes_balanced():
     cfg = {"conditions": None, "age_groups": None, "classes": None, "max_recordings": 10, "split_seed": 0}
     picked = [i["meta"]["class"] for i in _filter_items(items, cfg)]
     assert picked.count("abnormal") == picked.count("normal") == 5
+
+
+def test_one_cache_serves_every_class(tmp_path):
+    (tmp_path / "info.json").write_text(
+        '{"n_segments": 6, "n_channels": 2, "n_samples": 4, "scaling": {"mode": "none"}}', encoding="utf-8")
+    rows = "".join(f"{i},train,{'normal' if i < 4 else 'abnormal'}\n" for i in range(6))
+    (tmp_path / "segments.csv").write_text("segment,split,class\n" + rows, encoding="utf-8")
+    np.arange(48, dtype="<f4").tofile(tmp_path / "segments.f32")
+    assert len(Segments(tmp_path, "train")) == 6
+    abnormal = Segments(tmp_path, "train", classes=["abnormal"])
+    assert len(abnormal) == 2 and abnormal[0][0, 0, 0].item() == 32.0
+    assert len(Segments(tmp_path, "train", 2, ["normal"])) == 2

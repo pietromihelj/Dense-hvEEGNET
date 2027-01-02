@@ -28,7 +28,7 @@ def _source(cfg_data):
 
 
 def _filter_items(items, cfg_data):
-    for key, field in (("conditions", "condition"), ("age_groups", "age_group"), ("classes", "class")):
+    for key, field in (("conditions", "condition"), ("age_groups", "age_group")):
         wanted = cfg_data[key]
         if wanted:
             items = [i for i in items if i["meta"].get(field) in wanted]

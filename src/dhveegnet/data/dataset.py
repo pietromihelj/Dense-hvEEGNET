@@ -12,11 +12,14 @@ from ..utils import read_json
 class Segments(torch.utils.data.Dataset):
     """One split of a prepared cache. Items are (1, C, T) tensors in model units."""
 
-    def __init__(self, cache, split: str, max_segments: int | None = None):
+    def __init__(self, cache, split: str, max_segments: int | None = None, classes: list | None = None):
         self.cache = Path(cache)
         self.info = read_json(self.cache / "info.json")
         table = pd.read_csv(self.cache / "segments.csv")
-        self.table = table[table["split"] == split].reset_index(drop=True)
+        table = table[table["split"] == split]
+        if classes:                     # one cache, classes chosen when reading it
+            table = table[table["class"].isin(classes)]
+        self.table = table.reset_index(drop=True)
         if max_segments and len(self.table) > max_segments:
             keep = np.linspace(0, len(self.table) - 1, max_segments).astype(int)
             self.table = self.table.iloc[keep].reset_index(drop=True)

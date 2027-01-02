@@ -25,7 +25,7 @@ prepare, train, pca, evaluate, sweep, suggest-sweep, report, lemon-channels.
 | `interpretation/pca.py` | PCA streaming di h1,h2,h3 |
 | `evaluation/evaluate.py`, `report.py` | metriche, PCA post-hoc, figure e `report.md` |
 
-Fuori dal pacchetto: `configs/` (synthetic, lemon, tuab, sweep_*, `stages/`, `tuab/`), `scripts/colab/`, `tests/`, `docs/differences.md`.
+Fuori dal pacchetto: `configs/` (synthetic, lemon, tuab, sweep_*, `stages/`, `tuab/`; TUAB: una cache, classi filtrate da `Segments`), `scripts/colab/`, `tests/`, `docs/differences.md`.
 
 ## Convenzioni
 - Nessuna dimensione fissa su canali o tempo: tutto da `feature_shapes`.

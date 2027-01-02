@@ -22,7 +22,7 @@ DEFAULTS: dict = {
         "missing_channels": "drop_recording",  # drop_recording | interpolate | zero_with_mask | common_subset
         "conditions": None,              # e.g. [EC] ; None = all
         "age_groups": None,              # e.g. [young]
-        "classes": None,                 # e.g. [normal] to train one class alone
+        "classes": None,                 # e.g. [normal]: applied when reading the cache
         "max_recordings": None,
         "bandpass": [0.5, 100.0],
         "notch": 50.0,                   # Hz, null to disable
@@ -71,6 +71,7 @@ DEFAULTS: dict = {
         "plot_every": 5,
         "max_train_batches": None,
         "max_val_batches": None,
+        "max_val_segments": None,       # validation subset spread over the whole split
     },
     "evaluation": {"batch_size": 30, "max_segments": None, "dtw_chunk": 2048},
 }

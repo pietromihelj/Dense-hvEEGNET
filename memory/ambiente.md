@@ -56,8 +56,9 @@ repository. Nessuna modifica al codice: i percorsi si passano al lancio
 | Cosa | Spazio |
 |---|---|
 | LEMON preprocessato, 203 soggetti | 11,9 GB |
-| Cache dei segmenti (61 canali x 1000 campioni float32, 244 kB l'uno) | stima: circa 4 GB giovani occhi chiusi, 10 GB LEMON completo |
-| TUAB | dimensione non verificata: controllarla prima di scaricare |
+| Cache dei segmenti (61 canali x 1000 campioni float32, 244 kB l'uno) | stima: circa 4 GB giovani occhi chiusi, 12 GB LEMON completo |
+| TUAB originale (cancellabile dopo `prepare`) | circa 60 GB, non letto sulla fonte ufficiale |
+| TUAB processato intero, 19 canali, una sola cache | stima: circa 75 GB |
 | Checkpoint ed esperimenti | non misurato |
 
 La cache si rigenera con `prepare` e si può cancellare a training finiti.

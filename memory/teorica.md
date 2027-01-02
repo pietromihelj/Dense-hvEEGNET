@@ -28,7 +28,7 @@
 ### 2027-01-02 La scala degli esperimenti (sostituisce gli stadi del 2027-01-01)
 - Deciso da Pietro: baseline; PCA post-hoc solo per trovare l'intorno delle taglie (niente PCA riaddestrate, scostamento dal brief); lineare dalla taglia piccola, si sale fino al minimo che funziona; MLP e GMM da lì, si scende.
 - Passa: DTW normalizzata su validazione entro il 5% dalla baseline + controllo visivo. Il test si usa una volta, a fine scelte.
-- LEMON completo tagliato: basta il sottoinsieme giovani EC; la trasferibilità si giudica da loss e metriche su TUAB.
+- Dati (deciso il 2027-01-02, il vincolo è il tempo di training): LEMON solo giovani EC; TUAB intero in una cache, 12.000 segmenti a caso per epoca (il costo dipende dai passi, non dalla dimensione del dataset). Sul TUAB va il modello che vince su LEMON. La trasferibilità si giudica da loss e metriche su TUAB.
 - TUAB: solo compatto (misto, normali, anormali); baseline TUAB solo se le metriche insospettiscono. È ricerca aperta, senza obiettivo di funzionamento; poi magari seizure (TUSZ, lettore da scrivere). Nel TUH non c'è un corpus sleep.
 
 ### 2027-01-01 Esperimenti a stadi

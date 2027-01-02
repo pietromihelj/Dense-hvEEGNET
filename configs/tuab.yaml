@@ -5,7 +5,12 @@ data:
   root: null
   cache: cache/tuab
   notch: 60.0
-  classes: null     # [normal] or [abnormal] to train one class alone
+  classes: null     # [normal] or [abnormal] to train one class alone (same cache)
+training:
+  max_train_batches: 400      # 12,000 segments per epoch, a new random draw every epoch
+  max_val_segments: 3000
+evaluation:
+  max_segments: 6000
 model:
   latents:
     z1: {layout: flat, dim: 64}

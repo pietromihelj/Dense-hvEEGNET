@@ -2,7 +2,6 @@
 experiment: {name: misto, dir: experiments/tuab}
 data:
   classes: null
-  cache: cache/tuab_misto
 model:
   type: dhveegnet
   bottleneck: linear   # copy here the method and size chosen on LEMON

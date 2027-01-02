@@ -2,7 +2,6 @@
 experiment: {name: anormali, dir: experiments/tuab}
 data:
   classes: [abnormal]
-  cache: cache/tuab_anormali
 model:
   type: dhveegnet
   bottleneck: linear   # copy here the method and size chosen on LEMON
