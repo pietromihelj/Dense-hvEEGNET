@@ -1,4 +1,4 @@
-# Stage 4: MLP bottleneck, from the size that passed in stage 3; if it passes, go down.
+# Stage 4: MLP bottleneck, starting just below the size found in stage 3 to refine it.
 base_config: [configs/lemon.yaml]
 experiment: sweep_lemon   # same folder for every stage: finished runs are reused
 pca: {max_components: 512}

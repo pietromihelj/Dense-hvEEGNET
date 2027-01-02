@@ -23,6 +23,8 @@
 - **Scarti:** si buttano i segmenti difettosi. Canale mancante per un intero soggetto: decidere dopo il conteggio (`lemon-channels`).
 
 ## Storico ragionamenti e risultati
+### 2027-01-02 Scala rivista (aggiorna quella qui sotto)
+- Deciso da Pietro: il lineare ha più taglie (è lì che si trova la dimensione); l'MLP raffina e ne richiede meno; il GMM, su LEMON e su TUAB, solo se gli altri due non passano (sul TUAB anche se i latenti non si capiscono). Comandi e numeri di training in `fisso.md`.
 ### 2027-01-02 Metriche
 - Decisione di Pietro: Phase MAE tolta (lenta, ridondante fra molte altre); resta la PLV MAE per banda. Su GPU solo le metriche costose (DTW, PLV): le altre costano centesimi di secondo.
 ### 2027-01-02 La scala degli esperimenti (sostituisce gli stadi del 2027-01-01)

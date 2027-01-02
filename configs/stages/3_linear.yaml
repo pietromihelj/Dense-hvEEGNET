@@ -1,4 +1,5 @@
-# Stage 3: learned linear bottleneck. Start small; if it does not pass, go up.
+# Stage 3: learned linear bottleneck. Several sizes: start small, go up until it passes,
+# then narrow down to the smallest one that does.
 base_config: [configs/lemon.yaml]
 experiment: sweep_lemon   # same folder for every stage: finished runs are reused
 pca: {max_components: 512}

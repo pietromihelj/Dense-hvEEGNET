@@ -27,6 +27,8 @@ prepare, train, pca, evaluate, sweep, suggest-sweep, report, lemon-channels.
 
 Fuori dal pacchetto: `configs/` (synthetic, lemon, tuab, sweep_*, `stages/`, `tuab/`; TUAB: una cache, classi filtrate da `Segments`), `scripts/colab/`, `tests/`, `docs/differences.md`.
 
+Guida operativa per il fisso: `memory/fisso.md`; ambiente condiviso: `memory/ambiente.md`.
+
 ## Convenzioni
 - Nessuna dimensione fissa su canali o tempo: tutto da `feature_shapes`.
 - Chiave nuova di configurazione: va in `DEFAULTS` e in `validate`.

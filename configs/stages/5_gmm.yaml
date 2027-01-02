@@ -1,4 +1,4 @@
-# Stage 5: GMM prior, from the size that passed in stage 3; if it passes, go down.
+# Stage 5: GMM prior, only if neither the linear nor the MLP bottleneck passes.
 base_config: [configs/lemon.yaml]
 experiment: sweep_lemon   # same folder for every stage: finished runs are reused
 pca: {max_components: 512}

@@ -106,10 +106,10 @@ python -m dhveegnet suggest-sweep --scree experiments/sweep_lemon/pca/scree.json
     --template configs/stages/2_pca_posthoc.yaml --out configs/stages/2_points.yaml
 python -m dhveegnet sweep configs/stages/2_points.yaml $D
 
-# 3. Lineare: una taglia per lancio, dalla piccola plausibile; se non passa si sale.
+# 3. Lineare: più taglie, una per lancio, dalla piccola plausibile fino alla minima che passa.
 python -m dhveegnet sweep configs/stages/3_linear.yaml $D
 
-# 4. e 5. MLP e GMM (lineare e MLP): dalla taglia trovata; se passano si scende.
+# 4. MLP: parte sotto la taglia trovata e la raffina. 5. GMM: solo se lineare e MLP non passano.
 python -m dhveegnet sweep configs/stages/4_mlp.yaml $D
 python -m dhveegnet sweep configs/stages/5_gmm.yaml $D
 ```
@@ -149,6 +149,8 @@ tensorboard --logdir experiments
 Mostra loss, DTW, KL per livello, norma del gradiente, memoria GPU, tempo per epoca e ricostruzioni.
 Ogni run ha anche `status.json` (stato e tempo residuo) e `metrics.csv`; ogni sweep ha
 `sweep_status.csv`.
+
+La guida completa per il fisso è in `memory/fisso.md`.
 
 ## TUAB e classi separate
 
